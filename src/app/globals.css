@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-unpam-blue: #002F63;
+  --color-unpam-navy: #003366;
+  --color-unpam-amber: #F59E0B;
+  --color-unpam-amber-hover: #D97706;
+  --color-unpam-bg: #F8FAFC;
+  --color-unpam-success: #16A34A;
+  --color-unpam-danger: #DC2626;
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

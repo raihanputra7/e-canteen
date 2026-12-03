@@ -1,0 +1,371 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Bell, Check, Upload } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  formatRupiah,
+  type OrderStatus,
+  type PaymentStatus,
+} from "@/lib/format";
+import { NavyHeader } from "@/components/ui/header";
+import { OrderStatusBadge, PaymentStatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+interface OrderDetail {
+  id: string;
+  order_code: string;
+  tenant_id: string;
+  order_type: "dine_in" | "takeaway";
+  table_number: string | null;
+  total_amount: number;
+  order_status: OrderStatus;
+  payment_method: "qris" | "cash";
+  payment_status: PaymentStatus;
+  payment_proof_path: string | null;
+  tenants?: { name: string } | { name: string }[] | null;
+  order_items?: Array<{
+    id: string;
+    menu_name: string;
+    quantity: number;
+    subtotal_buyer: number;
+    item_note: string | null;
+  }>;
+}
+
+const STEPS: Array<{ key: OrderStatus; label: string }> = [
+  { key: "pending", label: "Menunggu Konfirmasi" },
+  { key: "processing", label: "Sedang Disiapkan" },
+  { key: "ready", label: "Siap Diambil" },
+  { key: "completed", label: "Selesai" },
+];
+
+export default function PesananDetailPage() {
+  const { orderId } = useParams<{ orderId: string }>();
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [qrisUrl, setQrisUrl] = useState<string | null>(null);
+  const [kantinPayName, setKantinPayName] = useState("Kantin-Pay Unpam Viktor");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+
+  const loadOrder = useCallback(async () => {
+    const supabase = createClient();
+    const [{ data: ord }, { data: settings }] = await Promise.all([
+      supabase
+        .from("orders")
+        .select(
+          "id, order_code, tenant_id, order_type, table_number, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
+        )
+        .eq("id", orderId)
+        .single(),
+      supabase
+        .from("platform_settings")
+        .select("kantin_pay_name, kantin_pay_qris_url")
+        .eq("id", 1)
+        .single(),
+    ]);
+    if (ord) setOrder(ord as OrderDetail);
+    if (settings) {
+      setKantinPayName(settings.kantin_pay_name);
+      setQrisUrl(settings.kantin_pay_qris_url);
+    }
+  }, [orderId]);
+
+  useEffect(() => {
+    loadOrder();
+
+    if ("Notification" in window && "serviceWorker" in navigator) {
+      setPushSupported(true);
+      setPushSubscribed(Notification.permission === "granted");
+    }
+
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`order-detail-${orderId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "orders",
+          filter: `id=eq.${orderId}`,
+        },
+        (payload) => {
+          const updated = payload.new as Partial<OrderDetail>;
+          setOrder((prev) => (prev ? { ...prev, ...updated } : prev));
+          if (
+            updated.order_status === "ready" &&
+            "vibrate" in navigator
+          ) {
+            navigator.vibrate([200, 100, 200]);
+          }
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [orderId, loadOrder]);
+
+  const handleEnablePush = async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return;
+      const reg = await navigator.serviceWorker.ready;
+      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!vapidKey) return;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: vapidKey,
+      });
+      await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sub.toJSON()),
+      });
+      setPushSubscribed(true);
+    } catch {
+      // Ignore subscription failures gracefully
+    }
+  };
+
+  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !order) return;
+    setUploadError(null);
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setUploadError("Format file harus JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setUploadError("Ukuran file maksimal 3 MB.");
+      return;
+    }
+
+    setUploading(true);
+    const supabase = createClient();
+    const ext = file.name.split(".").pop() ?? "jpg";
+    const path = `${order.id}/proof-${Date.now()}.${ext}`;
+
+    const { error: storageErr } = await supabase.storage
+      .from("payment-proofs")
+      .upload(path, file, { upsert: true });
+
+    if (storageErr) {
+      setUploading(false);
+      setUploadError(storageErr.message);
+      return;
+    }
+
+    const { error: updateErr } = await supabase
+      .from("orders")
+      .update({
+        payment_proof_path: path,
+        payment_status: "awaiting_verification",
+      })
+      .eq("id", order.id);
+
+    setUploading(false);
+    if (updateErr) {
+      setUploadError(updateErr.message);
+    } else {
+      loadOrder();
+    }
+  };
+
+  if (!order) {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
+        <NavyHeader title="Status Pesanan" backHref="/pesanan" />
+        <div className="p-6 text-center text-xs text-[#64748B]">
+          Memuat detail pesanan...
+        </div>
+      </div>
+    );
+  }
+
+  const tenantName = Array.isArray(order.tenants)
+    ? order.tenants[0]?.name
+    : order.tenants?.name;
+  const activeStepIndex = STEPS.findIndex((s) => s.key === order.order_status);
+
+  return (
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-8">
+      <NavyHeader title="Status Pesanan" backHref="/pesanan" />
+
+      <main className="flex flex-1 flex-col gap-4 px-4 py-4">
+        {/* Queue Card */}
+        <div className="rounded-2xl border-2 border-[#002F63] bg-white p-5 text-center shadow-xs">
+          <p className="text-xs font-semibold text-[#64748B]">Nomor antrean</p>
+          <p className="mt-1 text-4xl font-black tracking-tight text-[#002F63]">
+            {order.order_code}
+          </p>
+          <p className="mt-1 text-xs text-[#64748B]">
+            {tenantName} ·{" "}
+            {order.order_type === "dine_in"
+              ? `Dine-in${order.table_number ? ` (${order.table_number})` : ""}`
+              : "Takeaway"}
+          </p>
+          <div className="mt-3 flex justify-center gap-2">
+            <OrderStatusBadge status={order.order_status} />
+            <PaymentStatusBadge status={order.payment_status} />
+          </div>
+        </div>
+
+        {/* 4-Stage Stepper */}
+        {order.order_status !== "cancelled" && (
+          <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-center">
+            {STEPS.map((st, idx) => {
+              const done = idx < activeStepIndex || order.order_status === "completed";
+              const current = idx === activeStepIndex && order.order_status !== "completed";
+              return (
+                <div key={st.key} className="flex flex-col items-center gap-1.5">
+                  <div
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                      done
+                        ? "bg-[#16A34A] text-white"
+                        : current
+                          ? "bg-[#F59E0B] text-[#0F172A]"
+                          : "border-2 border-slate-300 text-slate-400"
+                    }`}
+                  >
+                    {done ? <Check className="h-4 w-4" /> : idx + 1}
+                  </div>
+                  <span
+                    className={`text-[10px] leading-tight ${
+                      current
+                        ? "font-bold text-amber-800"
+                        : done
+                          ? "font-semibold text-slate-700"
+                          : "text-slate-400"
+                    }`}
+                  >
+                    {st.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Kantin-Pay QRIS Upload */}
+        {order.payment_method === "qris" &&
+          order.payment_status !== "paid" &&
+          order.order_status !== "cancelled" && (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-amber-300 bg-[#FFFBEB] p-4 text-center">
+              <p className="text-xs font-extrabold text-[#002F63]">
+                {kantinPayName}
+              </p>
+              {qrisUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={qrisUrl}
+                  alt="QRIS Kantin-Pay"
+                  className="h-44 w-44 rounded-xl border bg-white object-contain p-2"
+                />
+              ) : (
+                <div className="flex h-40 w-40 items-center justify-center rounded-xl border border-dashed border-[#002F63] bg-white p-3 text-xs font-bold text-[#002F63]">
+                  QRIS Kantin-Pay{"\n"}
+                  {formatRupiah(Number(order.total_amount))}
+                </div>
+              )}
+              <p className="text-xs text-[#334155]">
+                Bayar tepat{" "}
+                <b className="text-[#002F63]">
+                  {formatRupiah(Number(order.total_amount))}
+                </b>{" "}
+                lalu unggah bukti pembayaran.
+              </p>
+
+              <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-4 py-3 text-sm font-bold text-[#0F172A] shadow-xs hover:bg-[#D97706]">
+                <Upload className="h-4 w-4" />
+                <span>
+                  {uploading
+                    ? "Mengunggah..."
+                    : order.payment_proof_path
+                      ? "Unggah Ulang Bukti Bayar"
+                      : "Unggah Bukti Pembayaran"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleProofUpload}
+                  className="hidden"
+                />
+              </label>
+
+              {uploadError && (
+                <p className="text-xs font-semibold text-[#DC2626]">
+                  {uploadError}
+                </p>
+              )}
+            </div>
+          )}
+
+        {/* Items Summary */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <p className="mb-2 text-xs font-bold text-[#0F172A]">
+            Rincian Pesanan
+          </p>
+          <div className="flex flex-col gap-1.5 text-xs">
+            {(order.order_items ?? []).map((it) => (
+              <div key={it.id} className="flex justify-between">
+                <div>
+                  <span>
+                    {it.quantity}× {it.menu_name}
+                  </span>
+                  {it.item_note && (
+                    <p className="text-[11px] text-[#64748B]">
+                      Catatan: {it.item_note}
+                    </p>
+                  )}
+                </div>
+                <span className="font-semibold">
+                  {formatRupiah(Number(it.subtotal_buyer))}
+                </span>
+              </div>
+            ))}
+            <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-[#002F63]">
+              <span>Total</span>
+              <span>{formatRupiah(Number(order.total_amount))}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Web Push Prompt after order created */}
+        {pushSupported && !pushSubscribed && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-3.5">
+            <div className="flex items-center gap-2.5">
+              <Bell className="h-5 w-5 shrink-0 text-[#002F63]" />
+              <p className="text-xs text-[#334155]">
+                Aktifkan notifikasi agar langsung tahu saat pesanan siap diambil.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              className="shrink-0 rounded-lg bg-[#002F63] px-3 py-1.5 text-xs font-bold text-white"
+            >
+              Aktifkan
+            </button>
+          </div>
+        )}
+
+        {/* Review CTA */}
+        {order.order_status === "completed" && (
+          <Link href={`/pesanan/${order.id}/ulasan`} className="block">
+            <Button variant="primary" fullWidth>
+              Beri Ulasan & Rating
+            </Button>
+          </Link>
+        )}
+      </main>
+    </div>
+  );
+}
