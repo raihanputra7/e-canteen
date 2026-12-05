@@ -96,7 +96,7 @@ export default function FormMenuPage() {
         const path = `${tenantId}/menu-${Date.now()}.${ext}`;
         const { error: uploadErr } = await supabase.storage
           .from("menu-images")
-          .upload(path, imageFile, { upsert: true });
+          .upload(path, imageFile);
 
         if (uploadErr) {
           toast.error(`Gagal unggah gambar menu: ${uploadErr.message}`);

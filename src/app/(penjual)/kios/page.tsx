@@ -76,7 +76,7 @@ export default function KelolaKiosPage() {
         const path = `${tenantId}/cover-${Date.now()}.${ext}`;
         const { error: uploadErr } = await supabase.storage
           .from("tenant-assets")
-          .upload(path, coverFile, { upsert: true });
+          .upload(path, coverFile);
 
         if (uploadErr) {
           toast.error(`Gagal unggah gambar kios: ${uploadErr.message}`);
