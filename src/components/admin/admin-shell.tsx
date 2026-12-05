@@ -11,6 +11,7 @@ import {
   Megaphone,
   ShieldCheck,
   Store,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -22,6 +23,7 @@ const ADMIN_NAV = [
   { href: "/admin/tenant", label: "Kelola Tenant", icon: Store },
   { href: "/admin/stan", label: "Pemetaan Stan", icon: Grid },
   { href: "/admin/kurir", label: "Validasi Kurir", icon: Bike },
+  { href: "/admin/kantin-pay", label: "Kantin-Pay", icon: Wallet },
   { href: "/admin/iklan", label: "Tenant Ads", icon: Megaphone },
   { href: "/admin/moderasi", label: "Moderasi", icon: ShieldCheck },
 ];

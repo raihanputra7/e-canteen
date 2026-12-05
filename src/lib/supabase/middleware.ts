@@ -15,6 +15,7 @@ const BUYER_PREFIXES = [
   "/keranjang",
   "/checkout",
   "/pesanan",
+  "/kantin-pay",
   "/profil",
   "/kurir",
   "/lengkapi-profil",

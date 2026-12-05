@@ -255,7 +255,7 @@ export default function FormMenuPage() {
         <Input
           label="Harga dasar hak penjual (Rp)"
           type="number"
-          min={500}
+          min={1}
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           required

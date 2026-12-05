@@ -23,7 +23,10 @@ export default function CheckoutPage() {
   );
   const [tableNumber, setTableNumber] = useState("");
   const [deliveryLocation, setDeliveryLocation] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"qris" | "cash">("qris");
+  const [paymentMethod, setPaymentMethod] = useState<"qris" | "cash" | "wallet">(
+    "wallet",
+  );
+  const [walletBalance, setWalletBalance] = useState<number>(0);
   const [markupPercent, setMarkupPercent] = useState(5);
   const [roundingUnit, setRoundingUnit] = useState(100);
   const [submitting, setSubmitting] = useState(false);
@@ -35,21 +38,33 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase
-      .from("platform_settings")
-      .select("markup_percent, rounding_unit")
-      .eq("id", 1)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setMarkupPercent(Number(data.markup_percent));
-          setRoundingUnit(Number(data.rounding_unit));
+    Promise.all([
+      supabase
+        .from("platform_settings")
+        .select("markup_percent, rounding_unit")
+        .eq("id", 1)
+        .single(),
+      supabase.auth.getUser(),
+    ]).then(async ([{ data }, { data: authData }]) => {
+      if (data) {
+        setMarkupPercent(Number(data.markup_percent));
+        setRoundingUnit(Number(data.rounding_unit));
+      }
+      if (authData.user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("wallet_balance")
+          .eq("id", authData.user.id)
+          .single();
+        if (prof) {
+          setWalletBalance(Number(prof.wallet_balance ?? 0));
         }
-      });
+      }
+    });
   }, []);
 
   const totals = calculateOrderTotals(items, markupPercent, roundingUnit);
-  const deliveryFee = orderType === "delivery" ? 3000 : 0;
+  const deliveryFee = orderType === "delivery" ? 30 : 0;
   const grandTotal = totals.totalAmount + deliveryFee;
 
   const handlePlaceOrder = async () => {
@@ -162,7 +177,7 @@ export default function CheckoutPage() {
               }`}
             >
               <p className="text-xs font-bold text-[#002F63]">Antar Kurir</p>
-              <p className="text-[11px] text-[#16A34A] font-semibold">+Rp3.000</p>
+              <p className="text-[11px] font-semibold text-[#16A34A]">+Rp30</p>
             </button>
           </div>
         </div>
@@ -190,33 +205,58 @@ export default function CheckoutPage() {
           <p className="mb-2 text-xs font-bold text-[#0F172A]">
             Metode pembayaran
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
-              onClick={() => setPaymentMethod("qris")}
-              className={`rounded-2xl border p-3.5 text-left ${
-                paymentMethod === "qris"
+              onClick={() => setPaymentMethod("wallet")}
+              className={`flex items-center justify-between rounded-2xl border p-3.5 text-left ${
+                paymentMethod === "wallet"
                   ? "border-2 border-[#002F63] bg-blue-50/70"
                   : "border-slate-200 bg-white"
               }`}
             >
-              <p className="text-sm font-bold text-[#002F63]">
-                Kantin-Pay (QRIS)
-              </p>
-              <p className="text-[11px] text-[#64748B]">Unggah bukti bayar</p>
+              <div>
+                <p className="text-sm font-bold text-[#002F63]">
+                  Saldo Kantin-Pay (Instan)
+                </p>
+                <p className="text-[11px] text-[#64748B]">
+                  Saldo Anda: <b>{formatRupiah(walletBalance)}</b>
+                  {walletBalance < grandTotal ? " · Saldo kurang" : " · Langsung lunas"}
+                </p>
+              </div>
+              <span className="rounded-full bg-[#F59E0B] px-2.5 py-0.5 text-[10px] font-extrabold text-[#0F172A]">
+                Otomatis
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setPaymentMethod("cash")}
-              className={`rounded-2xl border p-3.5 text-left ${
-                paymentMethod === "cash"
-                  ? "border-2 border-[#002F63] bg-blue-50/70"
-                  : "border-slate-200 bg-white"
-              }`}
-            >
-              <p className="text-sm font-bold text-[#0F172A]">Tunai di loket</p>
-              <p className="text-[11px] text-[#64748B]">Bayar saat ambil</p>
-            </button>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("qris")}
+                className={`rounded-2xl border p-3.5 text-left ${
+                  paymentMethod === "qris"
+                    ? "border-2 border-[#002F63] bg-blue-50/70"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <p className="text-sm font-bold text-[#002F63]">
+                  QRIS Dinamis
+                </p>
+                <p className="text-[11px] text-[#64748B]">Scan & unggah bukti</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("cash")}
+                className={`rounded-2xl border p-3.5 text-left ${
+                  paymentMethod === "cash"
+                    ? "border-2 border-[#002F63] bg-blue-50/70"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <p className="text-sm font-bold text-[#0F172A]">Tunai di loket</p>
+                <p className="text-[11px] text-[#64748B]">Bayar saat ambil</p>
+              </button>
+            </div>
           </div>
         </div>
 

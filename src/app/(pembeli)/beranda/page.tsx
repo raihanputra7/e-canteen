@@ -5,26 +5,41 @@ export const revalidate = 15;
 
 export default async function BerandaPage() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  const [{ data: tenants }, { data: ratings }, { data: ads }, { data: menus }] =
-    await Promise.all([
-      supabase
-        .from("tenants")
-        .select("id, name, description, is_open, logo_url, booths!tenants_booth_id_fkey(code, floor)")
-        .order("name"),
-      supabase.from("tenant_ratings").select("tenant_id, average_rating, review_count"),
-      supabase
-        .from("tenant_ads")
-        .select("id, tenant_id, title, placement, starts_at, ends_at")
-        .eq("status", "active")
-        .lte("starts_at", new Date().toISOString())
-        .gte("ends_at", new Date().toISOString()),
-      supabase
-        .from("menus")
-        .select("tenant_id, name")
-        .eq("is_available", true)
-        .order("created_at", { ascending: true }),
-    ]);
+  const [
+    { data: tenants },
+    { data: ratings },
+    { data: ads },
+    { data: menus },
+    { data: profile },
+  ] = await Promise.all([
+    supabase
+      .from("tenants")
+      .select("id, name, description, is_open, logo_url, booths!tenants_booth_id_fkey(code, floor)")
+      .order("name"),
+    supabase.from("tenant_ratings").select("tenant_id, average_rating, review_count"),
+    supabase
+      .from("tenant_ads")
+      .select("id, tenant_id, title, placement, starts_at, ends_at")
+      .eq("status", "active")
+      .lte("starts_at", new Date().toISOString())
+      .gte("ends_at", new Date().toISOString()),
+    supabase
+      .from("menus")
+      .select("tenant_id, name")
+      .eq("is_available", true)
+      .order("created_at", { ascending: true }),
+    user
+      ? supabase
+          .from("profiles")
+          .select("wallet_balance")
+          .eq("id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   const ratingMap = new Map(
     (ratings ?? []).map((r) => [
@@ -62,5 +77,11 @@ export default async function BerandaPage() {
     })
     .sort((a, b) => a.boothCode.localeCompare(b.boothCode));
 
-  return <BerandaClient tenants={normalizedTenants} ads={ads ?? []} />;
+  return (
+    <BerandaClient
+      tenants={normalizedTenants}
+      ads={ads ?? []}
+      walletBalance={Number(profile?.wallet_balance ?? 0)}
+    />
+  );
 }

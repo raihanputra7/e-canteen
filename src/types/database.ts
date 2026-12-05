@@ -11,6 +11,7 @@ export interface Profile {
   tenant_approval_status: "pending" | "approved" | "rejected";
   requested_tenant_name: string | null;
   rejection_reason: string | null;
+  wallet_balance: number;
   created_at: string;
 }
 
@@ -20,6 +21,7 @@ export interface PlatformSettings {
   rounding_unit: number;
   kantin_pay_name: string;
   kantin_pay_qris_url: string | null;
+  static_qris_payload: string | null;
   updated_at: string;
 }
 
@@ -39,6 +41,7 @@ export interface Tenant {
   is_open: boolean;
   auto_close_outside_hours: boolean;
   logo_url: string | null;
+  wallet_balance: number;
   created_at: string;
   booths?: { code: string; floor: number } | null;
 }
@@ -73,7 +76,7 @@ export interface Order {
   markup_amount: number;
   total_amount: number;
   order_status: "pending" | "processing" | "ready" | "completed" | "cancelled";
-  payment_method: "qris" | "cash";
+  payment_method: "qris" | "cash" | "wallet";
   payment_status: "unpaid" | "awaiting_verification" | "paid" | "rejected";
   payment_proof_path: string | null;
   notes: string | null;
@@ -114,6 +117,45 @@ export interface CourierReview {
   rating: number;
   tags: string[];
   comment: string | null;
+  created_at: string;
+}
+
+export interface WalletTransaction {
+  id: string;
+  user_id: string | null;
+  tenant_id: string | null;
+  kind:
+    | "topup"
+    | "order_payment"
+    | "order_refund"
+    | "tenant_earning"
+    | "courier_earning"
+    | "withdrawal";
+  direction: "credit" | "debit";
+  amount: number;
+  description: string;
+  reference_id: string | null;
+  created_at: string;
+}
+
+export interface WalletTopup {
+  id: string;
+  user_id: string;
+  amount: number;
+  proof_path: string | null;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  created_at: string;
+}
+
+export interface TenantWithdrawal {
+  id: string;
+  tenant_id: string;
+  owner_id: string;
+  amount: number;
+  destination_info: string;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
   created_at: string;
 }
 

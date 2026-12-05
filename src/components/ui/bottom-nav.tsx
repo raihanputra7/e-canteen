@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Receipt, ShoppingCart, User } from "lucide-react";
+import { Home, Receipt, ShoppingCart, User, Wallet } from "lucide-react";
 import { useCartStore } from "@/stores/cart";
 
 export function BottomNav() {
@@ -15,6 +15,7 @@ export function BottomNav() {
     { href: "/beranda", label: "Beranda", icon: Home },
     { href: "/pesanan", label: "Pesanan", icon: Receipt },
     { href: "/keranjang", label: "Keranjang", icon: ShoppingCart, badge: totalItems },
+    { href: "/kantin-pay", label: "Kantin-Pay", icon: Wallet },
     { href: "/profil", label: "Profil", icon: User },
   ];
 
@@ -23,7 +24,7 @@ export function BottomNav() {
       aria-label="Navigasi utama pembeli"
       className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4">
+      <div className="mx-auto grid max-w-md grid-cols-5">
         {items.map((item) => {
           const active = pathname.startsWith(item.href);
           const Icon = item.icon;
@@ -31,8 +32,8 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${
-                active ? "text-[#002F63] font-bold" : "text-[#64748B]"
+              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition ${
+                active ? "font-bold text-[#002F63]" : "text-[#64748B]"
               }`}
             >
               <div className="relative">
@@ -43,7 +44,7 @@ export function BottomNav() {
                   </span>
                 ) : null}
               </div>
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}

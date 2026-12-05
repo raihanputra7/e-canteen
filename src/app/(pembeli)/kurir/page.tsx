@@ -333,7 +333,7 @@ export default function PapanKurirPage() {
                     <span className="text-[#64748B]">
                       Ongkir:{" "}
                       <b className="text-[#16A34A]">
-                        {formatRupiah(Number(o.delivery_fee || 3000))}
+                        {formatRupiah(Number(o.delivery_fee || 30))}
                       </b>
                     </span>
                     {o.delivery_status && (

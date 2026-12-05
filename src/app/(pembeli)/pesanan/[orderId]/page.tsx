@@ -17,6 +17,7 @@ import { NavyHeader } from "@/components/ui/header";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DynamicQrisCard } from "@/components/ui/dynamic-qris-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastNetworkError } from "@/lib/toast";
 
@@ -33,7 +34,7 @@ interface OrderDetail {
   delivery_proof_path: string | null;
   total_amount: number;
   order_status: OrderStatus;
-  payment_method: "qris" | "cash";
+  payment_method: "qris" | "cash" | "wallet";
   payment_status: PaymentStatus;
   payment_proof_path: string | null;
   tenants?: { name: string } | { name: string }[] | null;
@@ -65,6 +66,7 @@ export default function PesananDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [qrisUrl, setQrisUrl] = useState<string | null>(null);
+  const [staticQrisPayload, setStaticQrisPayload] = useState<string | null>(null);
   const [kantinPayName, setKantinPayName] = useState("Kantin-Pay Unpam Viktor");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -92,7 +94,7 @@ export default function PesananDetailPage() {
           .single(),
         supabase
           .from("platform_settings")
-          .select("kantin_pay_name, kantin_pay_qris_url")
+          .select("kantin_pay_name, kantin_pay_qris_url, static_qris_payload")
           .eq("id", 1)
           .single(),
       ]);
@@ -135,6 +137,7 @@ export default function PesananDetailPage() {
       if (settings) {
         setKantinPayName(settings.kantin_pay_name);
         setQrisUrl(settings.kantin_pay_qris_url);
+        setStaticQrisPayload(settings.static_qris_payload ?? null);
       }
     } catch {
       toastNetworkError("Koneksi bermasalah saat memuat detail pesanan.", loadOrder);
@@ -428,27 +431,17 @@ export default function PesananDetailPage() {
           </div>
         )}
 
-        {/* Kantin-Pay QRIS Upload */}
+        {/* Kantin-Pay Dynamic QRIS Upload */}
         {order.payment_method === "qris" &&
           order.payment_status !== "paid" &&
           order.order_status !== "cancelled" && (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-amber-300 bg-[#FFFBEB] p-4 text-center">
-              <p className="text-xs font-extrabold text-[#002F63]">
-                {kantinPayName}
-              </p>
-              {qrisUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={qrisUrl}
-                  alt="QRIS Kantin-Pay"
-                  className="h-44 w-44 rounded-xl border bg-white object-contain p-2"
-                />
-              ) : (
-                <div className="flex h-40 w-40 items-center justify-center rounded-xl border border-dashed border-[#002F63] bg-white p-3 text-xs font-bold text-[#002F63]">
-                  QRIS Kantin-Pay{"\n"}
-                  {formatRupiah(Number(order.total_amount))}
-                </div>
-              )}
+              <DynamicQrisCard
+                staticPayload={staticQrisPayload}
+                fallbackImageUrl={qrisUrl}
+                amount={Number(order.total_amount)}
+                title={kantinPayName}
+              />
               <p className="text-xs text-[#334155]">
                 Bayar tepat{" "}
                 <b className="text-[#002F63]">

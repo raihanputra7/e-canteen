@@ -56,7 +56,7 @@ export const checkoutSchema = z.object({
   orderType: z.enum(["dine_in", "takeaway", "delivery"]),
   tableNumber: z.string().trim().max(20).optional(),
   deliveryLocation: z.string().trim().max(120).optional(),
-  paymentMethod: z.enum(["qris", "cash"]),
+  paymentMethod: z.enum(["qris", "cash", "wallet"]),
   notes: z.string().trim().max(250).optional(),
   items: z
     .array(
@@ -86,7 +86,7 @@ export const courierReviewSchema = z.object({
 export const menuSchema = z.object({
   name: z.string().trim().min(2, "Nama menu minimal 2 karakter"),
   category: z.enum(["food", "beverage", "snack"]),
-  price: z.coerce.number().min(500, "Harga dasar minimal Rp500"),
+  price: z.coerce.number().min(1, "Harga dasar minimal Rp1"),
   description: z.string().trim().max(300).optional(),
   isAvailable: z.boolean().default(true),
 });
@@ -116,7 +116,7 @@ export const platformSettingsSchema = z.object({
     .max(100, "Markup maksimal 100%"),
   roundingUnit: z.coerce
     .number()
-    .refine((v) => [1, 50, 100, 500, 1000].includes(v), {
+    .refine((v) => [1, 10, 50, 100, 500, 1000].includes(v), {
       message: "Kelipatan pembulatan tidak valid",
     }),
   kantinPayName: z.string().trim().min(3),
