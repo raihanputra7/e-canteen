@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDownLeft, Check, Eye, QrCode, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Eye, QrCode, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getTopupProofSignedUrlAction } from "@/app/(admin)/admin/kantin-pay/actions";
@@ -122,7 +122,9 @@ export default function AdminKantinPayPage() {
         supabase
           .from("wallet_transactions")
           .select("*")
-          .eq("kind", "platform_earning")
+          .is("user_id", null)
+          .is("tenant_id", null)
+          .in("kind", ["platform_earning", "order_refund"])
           .order("created_at", { ascending: false })
           .limit(20),
       ]);
@@ -310,29 +312,47 @@ export default function AdminKantinPayPage() {
             </p>
           ) : (
             <div className="max-h-48 divide-y divide-slate-100 overflow-y-auto pr-1">
-              {platformLedger.map((tx) => (
-                <div
-                  key={tx.id}
-                  className="flex items-center justify-between gap-2 py-2 text-xs"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-green-100 text-[#16A34A]">
-                      <ArrowDownLeft className="h-3.5 w-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-[#0F172A]">
-                        {tx.description}
-                      </p>
-                      <p className="text-[10px] text-[#64748B]">
-                        {formatDateTimeJakarta(tx.created_at)}
-                      </p>
+              {platformLedger.map((tx) => {
+                const isCredit = tx.direction === "credit";
+                return (
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between gap-2 py-2 text-xs"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                          isCredit
+                            ? "bg-green-100 text-[#16A34A]"
+                            : "bg-red-100 text-[#DC2626]"
+                        }`}
+                      >
+                        {isCredit ? (
+                          <ArrowDownLeft className="h-3.5 w-3.5" />
+                        ) : (
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[#0F172A]">
+                          {tx.description}
+                        </p>
+                        <p className="text-[10px] text-[#64748B]">
+                          {formatDateTimeJakarta(tx.created_at)}
+                        </p>
+                      </div>
                     </div>
+                    <span
+                      className={`shrink-0 font-extrabold ${
+                        isCredit ? "text-[#16A34A]" : "text-[#DC2626]"
+                      }`}
+                    >
+                      {isCredit ? "+" : "-"}
+                      {formatRupiah(Number(tx.amount))}
+                    </span>
                   </div>
-                  <span className="shrink-0 font-extrabold text-[#16A34A]">
-                    +{formatRupiah(Number(tx.amount))}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
