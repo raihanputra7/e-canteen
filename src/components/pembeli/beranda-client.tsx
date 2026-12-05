@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Megaphone, PlusCircle, Search, Star, Store, Wallet, Zap } from "lucide-react";
+import { ArrowRight, PlusCircle, Search, Star, Store, Wallet, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatRupiah } from "@/lib/format";
 import { NavyHeader } from "@/components/ui/header";
 import { BottomNav } from "@/components/ui/bottom-nav";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PromoMarquee } from "@/components/pembeli/promo-marquee";
 
 interface TenantItem {
   id: string;
@@ -149,30 +150,8 @@ export function BerandaClient({
           />
         </div>
 
-        {/* Active Tenant Ads Top Banner */}
-        {topBanners.length > 0 && (
-          <div className="flex flex-col gap-2">
-            {topBanners.map((ad) => (
-              <Link
-                key={ad.id}
-                href={`/stan/${ad.tenant_id}`}
-                className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] p-3.5 shadow-xs"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-[#0F172A]">
-                  <Megaphone className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
-                    Promosi Stan
-                  </span>
-                  <p className="truncate text-sm font-bold text-[#0F172A]">
-                    {ad.title}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+        {/* Active Tenant Ads Top Banner Marquee */}
+        <PromoMarquee ads={topBanners} />
 
         {/* Filter Chips */}
         <div className="flex items-center justify-between">

@@ -221,6 +221,112 @@ body {
   }
 }
 
+/* ==========================================================
+   PROMO MARQUEE — Pure CSS infinite horizontal marquee
+   ========================================================== */
+.promo-marquee__wrap {
+  margin: 0 -16px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 7%,
+    #000 93%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 7%,
+    #000 93%,
+    transparent
+  );
+}
+
+.promo-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: promo-marquee-slide var(--promo-dur, 24s) linear infinite;
+  will-change: transform;
+}
+
+.promo-marquee__wrap:hover .promo-marquee__track,
+.promo-marquee__wrap:active .promo-marquee__track,
+.promo-marquee__wrap--paused .promo-marquee__track {
+  animation-play-state: paused;
+}
+
+.promo-marquee__set {
+  display: flex;
+  gap: 12px;
+  padding: 4px 12px 10px 0;
+}
+
+@keyframes promo-marquee-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.promo-marquee__card {
+  position: relative;
+  flex: none;
+  width: 212px;
+  height: 68px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 42, 92, 0.13);
+}
+
+.promo-marquee__card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.28) 1.4px,
+    transparent 1.5px
+  );
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(100deg, #000, transparent 70%);
+  mask-image: linear-gradient(100deg, #000, transparent 70%);
+}
+
+.promo-marquee__card::after {
+  content: "";
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  right: -30px;
+  bottom: -44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.promo-marquee__card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.promo-marquee__card--p1 {
+  background: linear-gradient(135deg, #fff1b8, #fbbf24);
+  color: #5b2c02;
+}
+
+.promo-marquee__card--p2 {
+  background: linear-gradient(135deg, #0a4a8f, #002a5c);
+  color: #ffffff;
+}
+
+.promo-marquee__card--p3 {
+  background: linear-gradient(135deg, #e04a3d, #a82a20);
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -229,5 +335,32 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .promo-marquee__track {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .promo-marquee__wrap {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .promo-marquee__set {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .promo-marquee__card {
+    scroll-snap-align: center;
+  }
+
+  .promo-marquee__set[aria-hidden="true"],
+  .promo-marquee__extra,
+  .promo-marquee__pause {
+    display: none !important;
   }
 }
