@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toastNetworkError } from "@/lib/toast";
+import { compressImageFile } from "@/lib/image-compress";
 
 export default function FormMenuPage() {
   const { menuId } = useParams<{ menuId: string }>();
@@ -92,11 +93,12 @@ export default function FormMenuPage() {
       let nextImageUrl = imageUrl;
 
       if (imageFile) {
-        const ext = imageFile.name.split(".").pop() ?? "jpg";
+        const uploadFile = await compressImageFile(imageFile);
+        const ext = uploadFile.name.split(".").pop() ?? "jpg";
         const path = `${tenantId}/menu-${Date.now()}.${ext}`;
         const { error: uploadErr } = await supabase.storage
           .from("menu-images")
-          .upload(path, imageFile);
+          .upload(path, uploadFile);
 
         if (uploadErr) {
           toast.error(`Gagal unggah gambar menu: ${uploadErr.message}`);

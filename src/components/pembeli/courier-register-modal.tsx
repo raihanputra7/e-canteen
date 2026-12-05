@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { courierApplicationSchema } from "@/lib/validators/schemas";
 import { Button } from "@/components/ui/button";
 import { toastNetworkError } from "@/lib/toast";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface CourierRegisterModalProps {
   open: boolean;
@@ -103,12 +104,13 @@ export function CourierRegisterModal({
         return;
       }
 
-      const ext = ktmFile.name.split(".").pop() ?? "jpg";
+      const uploadFile = await compressImageFile(ktmFile);
+      const ext = uploadFile.name.split(".").pop() ?? "jpg";
       const ktmPath = `${user.id}/ktm-${Date.now()}.${ext}`;
 
       const { error: uploadErr } = await supabase.storage
         .from("courier-ktm")
-        .upload(ktmPath, ktmFile, { upsert: true });
+        .upload(ktmPath, uploadFile, { upsert: true });
 
       if (uploadErr) {
         setErrorMsg(uploadErr.message);

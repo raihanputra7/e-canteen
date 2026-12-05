@@ -8,6 +8,7 @@ import { TenantShell } from "@/components/penjual/tenant-shell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toastNetworkError } from "@/lib/toast";
+import { compressImageFile } from "@/lib/image-compress";
 
 export default function KelolaKiosPage() {
   const [tenantId, setTenantId] = useState<string | null>(null);
@@ -72,11 +73,12 @@ export default function KelolaKiosPage() {
       let nextLogoUrl = logoUrl;
 
       if (coverFile) {
-        const ext = coverFile.name.split(".").pop() ?? "jpg";
+        const uploadFile = await compressImageFile(coverFile);
+        const ext = uploadFile.name.split(".").pop() ?? "jpg";
         const path = `${tenantId}/cover-${Date.now()}.${ext}`;
         const { error: uploadErr } = await supabase.storage
           .from("tenant-assets")
-          .upload(path, coverFile);
+          .upload(path, uploadFile);
 
         if (uploadErr) {
           toast.error(`Gagal unggah gambar kios: ${uploadErr.message}`);

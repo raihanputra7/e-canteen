@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicQrisCard } from "@/components/ui/dynamic-qris-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastNetworkError } from "@/lib/toast";
+import { compressImageFile } from "@/lib/image-compress";
 import type {
   UserWithdrawal,
   WalletTopup,
@@ -144,12 +145,13 @@ export default function KantinPayPage() {
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const ext = proofFile.name.split(".").pop() ?? "jpg";
+      const uploadFile = await compressImageFile(proofFile);
+      const ext = uploadFile.name.split(".").pop() ?? "jpg";
       const proofPath = `${user.id}/topup-${Date.now()}.${ext}`;
 
       const { error: uploadErr } = await supabase.storage
         .from("topup-proofs")
-        .upload(proofPath, proofFile);
+        .upload(proofPath, uploadFile);
 
       if (uploadErr) {
         toast.error(`Gagal unggah bukti: ${uploadErr.message}`);

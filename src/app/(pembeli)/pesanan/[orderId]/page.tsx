@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DynamicQrisCard } from "@/components/ui/dynamic-qris-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toastNetworkError } from "@/lib/toast";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface OrderDetail {
   id: string;
@@ -246,12 +247,13 @@ export default function PesananDetailPage() {
     setUploading(true);
     try {
       const supabase = createClient();
-      const ext = file.name.split(".").pop() ?? "jpg";
+      const uploadFile = await compressImageFile(file);
+      const ext = uploadFile.name.split(".").pop() ?? "jpg";
       const path = `${order.id}/proof-${Date.now()}.${ext}`;
 
       const { error: storageErr } = await supabase.storage
         .from("payment-proofs")
-        .upload(path, file, { upsert: true });
+        .upload(path, uploadFile, { upsert: true });
 
       if (storageErr) {
         setUploadError(storageErr.message);

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toastNetworkError } from "@/lib/toast";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface DeliveryProofModalProps {
   open: boolean;
@@ -173,12 +174,13 @@ export function DeliveryProofModal({
     setUploading(true);
     try {
       const supabase = createClient();
-      const ext = proofFile.name.split(".").pop() ?? "jpg";
+      const uploadFile = await compressImageFile(proofFile);
+      const ext = uploadFile.name.split(".").pop() ?? "jpg";
       const path = `${orderId}/proof-${Date.now()}.${ext}`;
 
       const { error: uploadErr } = await supabase.storage
         .from("delivery-proofs")
-        .upload(path, proofFile);
+        .upload(path, uploadFile);
 
       if (uploadErr) {
         toast.error(`Gagal unggah bukti foto: ${uploadErr.message}`);
