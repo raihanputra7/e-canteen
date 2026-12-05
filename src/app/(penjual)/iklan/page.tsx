@@ -46,7 +46,7 @@ export default function TenantAdsPage() {
       if (!user) return;
       const { data: tenant } = await supabase
         .from("tenants")
-        .select("id, name, booths(code)")
+        .select("id, name, booths!tenants_booth_id_fkey(code)")
         .eq("owner_id", user.id)
         .single();
       if (!tenant) return;

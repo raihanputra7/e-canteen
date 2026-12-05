@@ -22,7 +22,7 @@ export default function KelolaKiosPage() {
       if (!user) return;
       const { data: tenant } = await supabase
         .from("tenants")
-        .select("id, name, description, is_open, auto_close_outside_hours, booths(code)")
+        .select("id, name, description, is_open, auto_close_outside_hours, booths!tenants_booth_id_fkey(code)")
         .eq("owner_id", user.id)
         .single();
       if (!tenant) return;

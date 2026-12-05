@@ -16,7 +16,7 @@ export default async function StanDetailPage({
     await Promise.all([
       supabase
         .from("tenants")
-        .select("id, name, description, is_open, booths(code)")
+        .select("id, name, description, is_open, booths!tenants_booth_id_fkey(code)")
         .eq("id", tenantId)
         .single(),
       supabase

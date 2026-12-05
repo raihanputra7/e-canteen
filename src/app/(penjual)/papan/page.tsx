@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, Eye, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -52,6 +52,7 @@ export default function PapanPenjualPage() {
   const [orders, setOrders] = useState<BoardOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const soundEnabledRef = useRef(false);
   const [selectedProofOrder, setSelectedProofOrder] = useState<BoardOrder | null>(
     null,
   );
@@ -59,8 +60,12 @@ export default function PapanPenjualPage() {
   const [rejectTarget, setRejectTarget] = useState<BoardOrder | null>(null);
   const [rejecting, setRejecting] = useState(false);
 
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
   const playBeep = useCallback(() => {
-    if (!soundEnabled) return;
+    if (!soundEnabledRef.current) return;
     try {
       const ctx = new AudioContext();
       const osc = ctx.createOscillator();
@@ -71,7 +76,7 @@ export default function PapanPenjualPage() {
     } catch {
       // Ignore audio errors
     }
-  }, [soundEnabled]);
+  }, []);
 
   const loadBoard = useCallback(async (tid: string) => {
     try {
@@ -101,18 +106,21 @@ export default function PapanPenjualPage() {
   useEffect(() => {
     const supabase = createClient();
     let tid = "";
+    let cancelled = false;
     let activeChannel: ReturnType<typeof supabase.channel> | null = null;
 
     supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (cancelled) return;
       if (!user) {
         setLoading(false);
         return;
       }
       const { data: tenant } = await supabase
         .from("tenants")
-        .select("id, name, booths(code)")
+        .select("id, name, booths!tenants_booth_id_fkey(code)")
         .eq("owner_id", user.id)
         .single();
+      if (cancelled) return;
       if (!tenant) {
         setLoading(false);
         return;
@@ -124,8 +132,9 @@ export default function PapanPenjualPage() {
       setBoothCode(b?.code ?? "—");
       loadBoard(tenant.id);
 
+      const channelName = `tenant-board-${tenant.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       activeChannel = supabase
-        .channel(`tenant-board-${tenant.id}`)
+        .channel(channelName)
         .on(
           "postgres_changes",
           {
@@ -149,6 +158,7 @@ export default function PapanPenjualPage() {
     });
 
     return () => {
+      cancelled = true;
       if (activeChannel) {
         supabase.removeChannel(activeChannel);
       }

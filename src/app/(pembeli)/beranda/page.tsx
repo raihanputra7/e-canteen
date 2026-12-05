@@ -10,7 +10,7 @@ export default async function BerandaPage() {
     await Promise.all([
       supabase
         .from("tenants")
-        .select("id, name, description, is_open, logo_url, booths(code, floor)")
+        .select("id, name, description, is_open, logo_url, booths!tenants_booth_id_fkey(code, floor)")
         .order("name"),
       supabase.from("tenant_ratings").select("tenant_id, average_rating, review_count"),
       supabase

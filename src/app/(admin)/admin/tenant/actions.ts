@@ -52,7 +52,7 @@ export async function onboardTenantAction(formData: {
   }
 
   const ownerId = createdAuth.user.id;
-  await adminClient
+  const { error: profUpdateErr } = await adminClient
     .from("profiles")
     .update({
       full_name: parsed.data.ownerName,
@@ -61,6 +61,21 @@ export async function onboardTenantAction(formData: {
       tenant_approval_status: "approved",
     })
     .eq("id", ownerId);
+
+  if (profUpdateErr) {
+    // Fallback if migration 0005 (tenant_approval_status) has not been applied yet
+    const { error: fallbackErr } = await adminClient
+      .from("profiles")
+      .update({
+        full_name: parsed.data.ownerName,
+        role: "tenant",
+        is_profile_complete: true,
+      })
+      .eq("id", ownerId);
+    if (fallbackErr) {
+      return { error: fallbackErr.message };
+    }
+  }
 
   const { data: newTenant, error: tenantErr } = await adminClient
     .from("tenants")

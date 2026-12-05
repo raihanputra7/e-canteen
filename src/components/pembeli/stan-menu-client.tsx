@@ -61,7 +61,7 @@ export function StanMenuClient({
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
-      .channel(`menus-${tenant.id}`)
+      .channel(`menus-${tenant.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {

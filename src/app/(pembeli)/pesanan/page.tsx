@@ -70,8 +70,9 @@ export default function PesananPage() {
       if (resolvedUid) uid = resolvedUid;
     });
 
+    const channelName = `buyer-orders-list-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const channel = supabase
-      .channel("buyer-orders-list")
+      .channel(channelName)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "orders" },
@@ -95,15 +96,18 @@ export default function PesananPage() {
         setReconnecting(status === "CHANNEL_ERROR" || status === "TIMED_OUT");
       });
 
-    const interval = setInterval(() => {
-      if (reconnecting) loadOrders();
-    }, 10_000);
-
     return () => {
-      clearInterval(interval);
       supabase.removeChannel(channel);
     };
-  }, [loadOrders, reconnecting]);
+  }, [loadOrders]);
+
+  useEffect(() => {
+    if (!reconnecting) return;
+    const interval = setInterval(() => {
+      loadOrders();
+    }, 10_000);
+    return () => clearInterval(interval);
+  }, [reconnecting, loadOrders]);
 
   const filtered = orders.filter((o) => {
     if (filter === "active") {

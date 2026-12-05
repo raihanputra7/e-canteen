@@ -67,37 +67,57 @@ export default function AdminTenantPage() {
   const loadData = useCallback(async () => {
     try {
       const supabase = createClient();
-      const [{ data: tData }, { data: bData }, { data: pData }] =
-        await Promise.all([
-          supabase
-            .from("tenants")
-            .select("id, name, is_open, booths(code)")
-            .order("name"),
-          supabase
-            .from("booths")
-            .select("id, code, floor")
-            .is("tenant_id", null)
-            .order("code"),
-          supabase
-            .from("profiles")
-            .select(
-              "id, full_name, phone_number, requested_tenant_name, created_at",
-            )
-            .eq("role", "tenant")
-            .eq("tenant_approval_status", "pending")
-            .order("created_at", { ascending: true }),
-        ]);
-      setTenants((tData as TenantRow[]) ?? []);
-      const booths = (bData as BoothOption[]) ?? [];
-      setEmptyBooths(booths);
-      if (booths[0] && !boothId) setBoothId(booths[0].id);
-      setPendingTenants((pData as PendingTenantProfile[]) ?? []);
+      const [
+        { data: tData, error: tErr },
+        { data: bData, error: bErr },
+        { data: pData, error: pErr },
+      ] = await Promise.all([
+        supabase
+          .from("tenants")
+          .select("id, name, is_open, booths!tenants_booth_id_fkey(code)")
+          .order("name"),
+        supabase
+          .from("booths")
+          .select("id, code, floor")
+          .is("tenant_id", null)
+          .order("code"),
+        supabase
+          .from("profiles")
+          .select(
+            "id, full_name, phone_number, requested_tenant_name, created_at",
+          )
+          .eq("role", "tenant")
+          .eq("tenant_approval_status", "pending")
+          .order("created_at", { ascending: true }),
+      ]);
+
+      if (tErr) {
+        toast.error(`Gagal memuat tabel tenant: ${tErr.message}`);
+      } else {
+        setTenants((tData as TenantRow[]) ?? []);
+      }
+
+      if (bErr) {
+        toast.error(`Gagal memuat daftar stan: ${bErr.message}`);
+      } else {
+        const booths = (bData as BoothOption[]) ?? [];
+        setEmptyBooths(booths);
+        setBoothId((prev) => prev || booths[0]?.id || "");
+      }
+
+      if (pErr) {
+        // Fallback if migration 0005 has not been applied yet
+        setPendingTenants([]);
+      } else {
+        setPendingTenants((pData as PendingTenantProfile[]) ?? []);
+      }
+
       setLoading(false);
     } catch {
       setLoading(false);
       toastNetworkError("Gagal memuat daftar tenant.", loadData);
     }
-  }, [boothId]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -360,18 +380,35 @@ export default function AdminTenantPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {tenants.map((t) => {
-              const b = Array.isArray(t.booths) ? t.booths[0] : t.booths;
-              return (
-                <tr key={t.id}>
-                  <td className="px-4 py-3 font-bold">{b?.code ?? "—"}</td>
-                  <td className="px-4 py-3 font-semibold">{t.name}</td>
-                  <td className="px-4 py-3 text-xs font-bold">
-                    {t.is_open ? "Buka" : "Tutup"}
-                  </td>
-                </tr>
-              );
-            })}
+            {loading ? (
+              <tr>
+                <td colSpan={3} className="px-4 py-4">
+                  <Skeleton className="h-10 w-full" />
+                </td>
+              </tr>
+            ) : tenants.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={3}
+                  className="px-4 py-6 text-center text-xs text-[#64748B]"
+                >
+                  Belum ada data tenant yang terdaftar di tabel tenants.
+                </td>
+              </tr>
+            ) : (
+              tenants.map((t) => {
+                const b = Array.isArray(t.booths) ? t.booths[0] : t.booths;
+                return (
+                  <tr key={t.id}>
+                    <td className="px-4 py-3 font-bold">{b?.code ?? "—"}</td>
+                    <td className="px-4 py-3 font-semibold">{t.name}</td>
+                    <td className="px-4 py-3 text-xs font-bold">
+                      {t.is_open ? "Buka" : "Tutup"}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
