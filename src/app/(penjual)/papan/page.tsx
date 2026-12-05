@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Volume2, Eye, Check, X } from "lucide-react";
+import { Volume2, Eye, Check, Clock, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
+  DELIVERY_STATUS_LABEL,
   formatRupiah,
   formatTimeJakarta,
+  type DeliveryStatus,
   type OrderStatus,
+  type PaymentMethod,
   type PaymentStatus,
 } from "@/lib/format";
 import { TenantShell } from "@/components/penjual/tenant-shell";
@@ -23,10 +26,11 @@ interface BoardOrder {
   order_type: "dine_in" | "takeaway" | "delivery";
   table_number: string | null;
   delivery_location: string | null;
+  delivery_status: DeliveryStatus | null;
   subtotal_base_amount: number;
   total_amount: number;
   order_status: OrderStatus;
-  payment_method: "qris" | "cash";
+  payment_method: PaymentMethod;
   payment_status: PaymentStatus;
   payment_proof_path: string | null;
   created_at: string;
@@ -60,6 +64,7 @@ export default function PapanPenjualPage() {
   const [signedProofUrl, setSignedProofUrl] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<BoardOrder | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -82,10 +87,11 @@ export default function PapanPenjualPage() {
   const loadBoard = useCallback(async (tid: string) => {
     try {
       const supabase = createClient();
+      await supabase.rpc("auto_cancel_unpaid_orders");
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id, order_code, order_type, table_number, delivery_location, subtotal_base_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, created_at, order_items(id, menu_name, quantity, item_note)",
+          "id, order_code, order_type, table_number, delivery_location, delivery_status, subtotal_base_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, created_at, order_items(id, menu_name, quantity, item_note)",
         )
         .eq("tenant_id", tid)
         .in("order_status", ["pending", "processing", "ready"])
@@ -165,6 +171,41 @@ export default function PapanPenjualPage() {
       }
     };
   }, [loadBoard, playBeep]);
+
+  const hasPendingUnpaid = orders.some(
+    (o) => o.order_status === "pending" && o.payment_status === "unpaid",
+  );
+
+  useEffect(() => {
+    if (!hasPendingUnpaid) return;
+    setNowMs(Date.now());
+    const tick = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [hasPendingUnpaid]);
+
+  useEffect(() => {
+    if (!tenantId || !hasPendingUnpaid) return;
+    const unpaidPending = orders.filter(
+      (o) => o.order_status === "pending" && o.payment_status === "unpaid",
+    );
+    const earliestDeadline = Math.min(
+      ...unpaidPending.map(
+        (o) => new Date(o.created_at).getTime() + 5 * 60 * 1000 + 1500,
+      ),
+    );
+    const delayMs = Math.max(2000, earliestDeadline - Date.now());
+    const expiryTimer = setTimeout(() => {
+      loadBoard(tenantId);
+    }, delayMs);
+    const poll = setInterval(() => {
+      loadBoard(tenantId);
+    }, 15_000);
+
+    return () => {
+      clearTimeout(expiryTimer);
+      clearInterval(poll);
+    };
+  }, [tenantId, orders, hasPendingUnpaid, loadBoard]);
 
   const updateOrderStatus = async (orderId: string, nextStatus: OrderStatus) => {
     try {
@@ -332,6 +373,32 @@ export default function PapanPenjualPage() {
                         </p>
                       )}
 
+                      {order.order_status === "pending" &&
+                        order.payment_status === "unpaid" &&
+                        (() => {
+                          const remainingSec = Math.max(
+                            0,
+                            Math.ceil(
+                              (new Date(order.created_at).getTime() +
+                                5 * 60 * 1000 -
+                                nowMs) /
+                                1000,
+                            ),
+                          );
+                          const mm = String(
+                            Math.floor(remainingSec / 60),
+                          ).padStart(2, "0");
+                          const ss = String(remainingSec % 60).padStart(2, "0");
+                          return (
+                            <div className="inline-flex w-fit items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-[#DC2626]">
+                              <Clock className="h-3 w-3" />
+                              <span>
+                                Batas bayar {mm}:{ss}
+                              </span>
+                            </div>
+                          );
+                        })()}
+
                       <ul className="space-y-1 text-xs text-[#334155]">
                         {(order.order_items ?? []).map((it) => (
                           <li key={it.id}>
@@ -406,15 +473,44 @@ export default function PapanPenjualPage() {
                         </button>
                       )}
 
-                      {col.key === "ready" && (
-                        <button
-                          type="button"
-                          onClick={() => updateOrderStatus(order.id, "completed")}
-                          className="min-h-[48px] w-full rounded-xl bg-[#002F63] px-3 py-2 text-xs font-extrabold text-white transition hover:bg-[#00224A]"
-                        >
-                          Tandai Selesai
-                        </button>
-                      )}
+                      {col.key === "ready" &&
+                        (() => {
+                          const waitingCourierDelivery =
+                            order.order_type === "delivery" &&
+                            order.delivery_status !== "delivered";
+                          if (waitingCourierDelivery) {
+                            return (
+                              <div className="flex flex-col gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled
+                                  className="min-h-[48px] w-full cursor-not-allowed rounded-xl bg-slate-200 px-3 py-2 text-xs font-extrabold text-slate-500"
+                                >
+                                  {order.delivery_status
+                                    ? DELIVERY_STATUS_LABEL[
+                                        order.delivery_status
+                                      ]
+                                    : "Menunggu Kurir"}
+                                </button>
+                                <p className="text-center text-[11px] text-[#64748B]">
+                                  Pesanan selesai otomatis setelah kurir
+                                  menyelesaikan pengantaran.
+                                </p>
+                              </div>
+                            );
+                          }
+                          return (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateOrderStatus(order.id, "completed")
+                              }
+                              className="min-h-[48px] w-full rounded-xl bg-[#002F63] px-3 py-2 text-xs font-extrabold text-white transition hover:bg-[#00224A]"
+                            >
+                              Tandai Selesai
+                            </button>
+                          );
+                        })()}
                     </div>
                   ))
                 )}

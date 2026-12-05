@@ -27,7 +27,7 @@ Terminal akan menampilkan dua baris kunci (`Public Key` dan `Private Key`). Masu
 - **`VAPID_SUBJECT`**: isi dengan alamat email pengelola berawalan `mailto:` (contoh: `mailto:admin@ecanteen-unpam.ac.id`).
 
 ### C. Membuat `CRON_SECRET`
-Digunakan untuk mengamankan endpoint `/api/cron/cancel-unpaid` (pembatalan otomatis pesanan belum dibayar > 15 menit jika `pg_cron` tidak aktif). Buat string acak minimal 32 karakter, misalnya lewat PowerShell atau Node.js:
+Digunakan untuk mengamankan endpoint `/api/cron/cancel-unpaid` (pembatalan otomatis pesanan belum dibayar > 5 menit jika `pg_cron` tidak aktif). Buat string acak minimal 32 karakter, misalnya lewat PowerShell atau Node.js:
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
@@ -65,8 +65,10 @@ Jalankan secara berurutan di Supabase SQL Editor (atau `supabase db push`):
 10. `supabase/migrations/202612050010_user_wallet_withdrawals.sql`
 11. `supabase/migrations/202612050011_platform_wallet_and_cash_commission.sql`
 12. `supabase/migrations/202612050012_tenant_ads_wallet_payment.sql`
-13. `supabase/seed.sql`
-14. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
+13. `supabase/migrations/202612060013_fix_orders_buyer_upload_proof_rls.sql`
+14. `supabase/migrations/202612060014_delivery_complete_guard_and_5min_autocancel.sql`
+15. `supabase/seed.sql`
+16. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
 
 ### Membuat Akun Admin Pertama
 **Cara 1 — Skrip Otomatis (`scripts/create-admin.ts`, disarankan):**
@@ -112,6 +114,8 @@ npm run test:e2e   # Menjalankan uji E2E Playwright
    - `202612050010_user_wallet_withdrawals.sql`
    - `202612050011_platform_wallet_and_cash_commission.sql`
    - `202612050012_tenant_ads_wallet_payment.sql`
+   - `202612060013_fix_orders_buyer_upload_proof_rls.sql`
+   - `202612060014_delivery_complete_guard_and_5min_autocancel.sql`
    - `seed.sql`
 2. Pastikan akun admin pertama sudah dibuat menggunakan `npm run create-admin` atau dipromosikan menjadi `role = 'admin'`.
 
@@ -146,7 +150,7 @@ Agar login, verifikasi email, dan reset kata sandi tidak mengarah ke `localhost:
    - `http://localhost:3000/**` *(agar development lokal tetap berjalan)*.
 4. Klik **Save**.
 
-### Langkah 5: Aktifkan Auto-Cancel Pesanan Belum Dibayar (> 15 Menit)
+### Langkah 5: Aktifkan Auto-Cancel Pesanan Belum Dibayar (> 5 Menit)
 Pilih salah satu:
 - **Via Supabase (`pg_cron`)** *(jika tersedia di paket Supabase Anda)*: jalankan di SQL Editor:
   ```sql

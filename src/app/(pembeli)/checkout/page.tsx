@@ -310,7 +310,7 @@ export default function CheckoutPage() {
         </div>
 
         <p className="text-xs leading-relaxed text-[#64748B]">
-          Pesanan yang belum dibayar dibatalkan otomatis setelah 15 menit.
+          Pesanan yang belum dibayar dibatalkan otomatis setelah 5 menit.
         </p>
 
         {errorMsg && (

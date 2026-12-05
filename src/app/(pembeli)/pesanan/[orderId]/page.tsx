@@ -90,6 +90,7 @@ export default function PesananDetailPage() {
   const loadOrder = useCallback(async () => {
     try {
       const supabase = createClient();
+      await supabase.rpc("auto_cancel_unpaid_orders");
       const [{ data: ord, error }, { data: settings }, { data: reviewRow }] =
         await Promise.all([
           supabase
