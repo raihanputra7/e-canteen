@@ -2,13 +2,38 @@ import { z } from "zod";
 
 export const registerSchema = z
   .object({
+    role: z.enum(["buyer", "tenant"]).default("buyer"),
     email: z.string().email("Format email tidak valid"),
     password: z.string().min(8, "Kata sandi minimal 8 karakter"),
     confirmPassword: z.string().min(8, "Konfirmasi kata sandi minimal 8 karakter"),
+    fullName: z.string().trim().optional(),
+    tenantName: z.string().trim().optional(),
+    phoneNumber: z.string().trim().optional(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Konfirmasi kata sandi tidak cocok",
-    path: ["confirmPassword"],
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Konfirmasi kata sandi tidak cocok",
+        path: ["confirmPassword"],
+      });
+    }
+    if (data.role === "tenant") {
+      if (!data.tenantName || data.tenantName.trim().length < 3) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Nama stan minimal 3 karakter",
+          path: ["tenantName"],
+        });
+      }
+      if (!data.phoneNumber || !/^08\d{8,12}$/.test(data.phoneNumber.trim())) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Nomor HP/WhatsApp harus diawali 08 (10-14 digit)",
+          path: ["phoneNumber"],
+        });
+      }
+    }
   });
 
 export const loginSchema = z.object({

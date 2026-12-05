@@ -1,14 +1,29 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/offline", "/masuk", "/daftar", "/lupa-sandi"];
-const BUYER_PREFIXES = ["/beranda", "/stan", "/keranjang", "/checkout", "/pesanan", "/profil", "/lengkapi-profil"];
+const PUBLIC_PATHS = [
+  "/",
+  "/offline",
+  "/masuk",
+  "/daftar",
+  "/lupa-sandi",
+  "/manifest.webmanifest",
+];
+const BUYER_PREFIXES = [
+  "/beranda",
+  "/stan",
+  "/keranjang",
+  "/checkout",
+  "/pesanan",
+  "/profil",
+  "/lengkapi-profil",
+];
 const TENANT_PREFIXES = ["/papan", "/menu", "/kios", "/iklan", "/rekap"];
 const ADMIN_PREFIXES = ["/admin"];
 
-function roleHome(role: string | null): string {
+function roleHome(role: string | null, tenantApproved = true): string {
   if (role === "admin") return "/admin";
-  if (role === "tenant") return "/papan";
+  if (role === "tenant") return tenantApproved ? "/papan" : "/menunggu-persetujuan";
   return "/beranda";
 }
 
@@ -69,12 +84,14 @@ export async function updateSession(request: NextRequest) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, is_profile_complete")
+    .select("role, is_profile_complete, tenant_approval_status")
     .eq("id", user.id)
     .single();
 
   const role = (profile?.role as string | undefined) ?? "buyer";
-  const home = roleHome(role);
+  const tenantApproved =
+    role !== "tenant" || profile?.tenant_approval_status === "approved";
+  const home = roleHome(role, tenantApproved);
 
   // Redirect logged-in user away from splash/auth pages
   if (pathname === "/" || pathname === "/masuk" || pathname === "/daftar") {
@@ -83,6 +100,22 @@ export async function updateSession(request: NextRequest) {
       role === "buyer" && !profile?.is_profile_complete
         ? "/lengkapi-profil"
         : home;
+    return NextResponse.redirect(dest);
+  }
+
+  // Handle pending/rejected tenant access
+  if (role === "tenant" && !tenantApproved) {
+    if (pathname !== "/menunggu-persetujuan") {
+      const dest = request.nextUrl.clone();
+      dest.pathname = "/menunggu-persetujuan";
+      return NextResponse.redirect(dest);
+    }
+    return supabaseResponse;
+  }
+
+  if (pathname === "/menunggu-persetujuan") {
+    const dest = request.nextUrl.clone();
+    dest.pathname = home;
     return NextResponse.redirect(dest);
   }
 

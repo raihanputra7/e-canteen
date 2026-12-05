@@ -1,10 +1,12 @@
 import * as React from "react";
+import { Loader2 } from "lucide-react";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "danger" | "ghost";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
+  loading?: boolean;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -21,17 +23,27 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 export function Button({
   variant = "primary",
   fullWidth = false,
+  loading = false,
   className = "",
   children,
   disabled,
   ...props
 }: ButtonProps) {
+  const isDisabled = disabled || loading;
+
   return (
     <button
-      disabled={disabled}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
       className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#002F63] disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...props}
     >
+      {loading && (
+        <Loader2
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
+        />
+      )}
       {children}
     </button>
   );

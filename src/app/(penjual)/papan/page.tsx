@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Volume2, Eye, Check, X } from "lucide-react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
   formatRupiah,
@@ -12,6 +13,9 @@ import {
 import { TenantShell } from "@/components/penjual/tenant-shell";
 import { PaymentStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { KanbanBoardSkeleton } from "@/components/ui/skeleton";
+import { toastNetworkError } from "@/lib/toast";
 
 interface BoardOrder {
   id: string;
@@ -33,16 +37,27 @@ interface BoardOrder {
   }>;
 }
 
+const ORDER_STATUS_TOAST: Record<OrderStatus, string> = {
+  pending: "Pesanan dikembalikan ke antrean.",
+  processing: "Pesanan diterima dan mulai diproses.",
+  ready: "Pesanan ditandai siap diambil!",
+  completed: "Pesanan selesai.",
+  cancelled: "Pesanan ditolak.",
+};
+
 export default function PapanPenjualPage() {
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [tenantName, setTenantName] = useState("Memuat...");
   const [boothCode, setBoothCode] = useState("—");
   const [orders, setOrders] = useState<BoardOrder[]>([]);
+  const [loading, setLoading] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [selectedProofOrder, setSelectedProofOrder] = useState<BoardOrder | null>(
     null,
   );
   const [signedProofUrl, setSignedProofUrl] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<BoardOrder | null>(null);
+  const [rejecting, setRejecting] = useState(false);
 
   const playBeep = useCallback(() => {
     if (!soundEnabled) return;
@@ -59,30 +74,49 @@ export default function PapanPenjualPage() {
   }, [soundEnabled]);
 
   const loadBoard = useCallback(async (tid: string) => {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("orders")
-      .select(
-        "id, order_code, order_type, table_number, subtotal_base_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, created_at, order_items(id, menu_name, quantity, item_note)",
-      )
-      .eq("tenant_id", tid)
-      .in("order_status", ["pending", "processing", "ready"])
-      .order("created_at", { ascending: true });
-    setOrders((data as BoardOrder[]) ?? []);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("orders")
+        .select(
+          "id, order_code, order_type, table_number, subtotal_base_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, created_at, order_items(id, menu_name, quantity, item_note)",
+        )
+        .eq("tenant_id", tid)
+        .in("order_status", ["pending", "processing", "ready"])
+        .order("created_at", { ascending: true });
+      if (error) {
+        toastNetworkError("Gagal memuat pesanan masuk.", () => loadBoard(tid));
+      } else {
+        setOrders((data as BoardOrder[]) ?? []);
+      }
+    } catch {
+      toastNetworkError("Koneksi bermasalah saat memuat papan pesanan.", () =>
+        loadBoard(tid),
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     const supabase = createClient();
     let tid = "";
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
 
     supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
       const { data: tenant } = await supabase
         .from("tenants")
         .select("id, name, booths(code)")
         .eq("owner_id", user.id)
         .single();
-      if (!tenant) return;
+      if (!tenant) {
+        setLoading(false);
+        return;
+      }
       tid = tenant.id;
       setTenantId(tenant.id);
       setTenantName(tenant.name);
@@ -90,7 +124,7 @@ export default function PapanPenjualPage() {
       setBoothCode(b?.code ?? "—");
       loadBoard(tenant.id);
 
-      const channel = supabase
+      activeChannel = supabase
         .channel(`tenant-board-${tenant.id}`)
         .on(
           "postgres_changes",
@@ -101,47 +135,93 @@ export default function PapanPenjualPage() {
             filter: `tenant_id=eq.${tenant.id}`,
           },
           (payload) => {
-            if (payload.eventType === "INSERT") playBeep();
+            if (payload.eventType === "INSERT") {
+              playBeep();
+              const newRow = payload.new as { order_code?: string };
+              toast.info(
+                `Pesanan baru masuk${newRow.order_code ? `: ${newRow.order_code}` : "!"}`,
+              );
+            }
             loadBoard(tid);
           },
         )
         .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
     });
+
+    return () => {
+      if (activeChannel) {
+        supabase.removeChannel(activeChannel);
+      }
+    };
   }, [loadBoard, playBeep]);
 
   const updateOrderStatus = async (orderId: string, nextStatus: OrderStatus) => {
-    const supabase = createClient();
-    await supabase
-      .from("orders")
-      .update({ order_status: nextStatus })
-      .eq("id", orderId);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("orders")
+        .update({ order_status: nextStatus })
+        .eq("id", orderId);
 
-    if (nextStatus === "ready") {
-      fetch("/api/push/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId }),
-      }).catch(() => {});
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success(ORDER_STATUS_TOAST[nextStatus]);
+
+      if (nextStatus === "ready") {
+        fetch("/api/push/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId }),
+        }).catch(() => {});
+      }
+      if (tenantId) loadBoard(tenantId);
+    } catch {
+      toastNetworkError("Gagal memperbarui status pesanan.", () =>
+        updateOrderStatus(orderId, nextStatus),
+      );
     }
-    if (tenantId) loadBoard(tenantId);
+  };
+
+  const confirmRejectOrder = async () => {
+    if (!rejectTarget) return;
+    setRejecting(true);
+    await updateOrderStatus(rejectTarget.id, "cancelled");
+    setRejecting(false);
+    setRejectTarget(null);
   };
 
   const updatePaymentStatus = async (
     orderId: string,
     nextPayment: PaymentStatus,
   ) => {
-    const supabase = createClient();
-    await supabase
-      .from("orders")
-      .update({ payment_status: nextPayment })
-      .eq("id", orderId);
-    setSelectedProofOrder(null);
-    setSignedProofUrl(null);
-    if (tenantId) loadBoard(tenantId);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("orders")
+        .update({ payment_status: nextPayment })
+        .eq("id", orderId);
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success(
+        nextPayment === "paid"
+          ? "Pembayaran ditandai lunas."
+          : "Bukti pembayaran ditolak.",
+      );
+      setSelectedProofOrder(null);
+      setSignedProofUrl(null);
+      if (tenantId) loadBoard(tenantId);
+    } catch {
+      toastNetworkError("Gagal memperbarui status pembayaran.", () =>
+        updatePaymentStatus(orderId, nextPayment),
+      );
+    }
   };
 
   const openProofModal = async (order: BoardOrder) => {
@@ -186,136 +266,144 @@ export default function PapanPenjualPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {columns.map((col) => {
-          const colOrders = orders.filter((o) => o.order_status === col.key);
-          return (
-            <section
-              key={col.key}
-              className="flex flex-col gap-3 rounded-2xl bg-slate-200/70 p-3.5"
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-[#0F172A]">
-                  {col.title}
-                </h2>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${col.badgeColor}`}
-                >
-                  {colOrders.length}
-                </span>
-              </div>
-
-              {colOrders.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-500">
-                  Belum ada pesanan
-                </p>
-              ) : (
-                colOrders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
+      {loading ? (
+        <KanbanBoardSkeleton />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {columns.map((col) => {
+            const colOrders = orders.filter((o) => o.order_status === col.key);
+            return (
+              <section
+                key={col.key}
+                className="flex flex-col gap-3 rounded-2xl bg-slate-200/70 p-3.5"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-[#0F172A]">
+                    {col.title}
+                  </h2>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${col.badgeColor}`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-base font-black text-[#002F63]">
-                          {order.order_code}
-                        </span>
-                        <span className="ml-2 text-[11px] font-semibold text-[#64748B]">
-                          {order.order_type === "dine_in" ? "Dine-in" : "Takeaway"} ·{" "}
-                          {formatTimeJakarta(order.created_at)}
-                        </span>
+                    {colOrders.length}
+                  </span>
+                </div>
+
+                {colOrders.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-slate-500">
+                    Belum ada pesanan
+                  </p>
+                ) : (
+                  colOrders.map((order) => (
+                    <div
+                      key={order.id}
+                      className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-base font-black text-[#002F63]">
+                            {order.order_code}
+                          </span>
+                          <span className="ml-2 text-[11px] font-semibold text-[#64748B]">
+                            {order.order_type === "dine_in"
+                              ? "Dine-in"
+                              : "Takeaway"}{" "}
+                            · {formatTimeJakarta(order.created_at)}
+                          </span>
+                        </div>
+                        <PaymentStatusBadge status={order.payment_status} />
                       </div>
-                      <PaymentStatusBadge status={order.payment_status} />
-                    </div>
 
-                    <ul className="space-y-1 text-xs text-[#334155]">
-                      {(order.order_items ?? []).map((it) => (
-                        <li key={it.id}>
-                          <b>{it.quantity}×</b> {it.menu_name}
-                          {it.item_note && (
-                            <span className="text-[#64748B]">
-                              {" "}
-                              ({it.item_note})
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                      <ul className="space-y-1 text-xs text-[#334155]">
+                        {(order.order_items ?? []).map((it) => (
+                          <li key={it.id}>
+                            <b>{it.quantity}×</b> {it.menu_name}
+                            {it.item_note && (
+                              <span className="text-[#64748B]">
+                                {" "}
+                                ({it.item_note})
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
 
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
-                      <span className="text-[#64748B]">
-                        Hak Stan:{" "}
-                        <b className="text-[#0F172A]">
-                          {formatRupiah(Number(order.subtotal_base_amount))}
-                        </b>
-                      </span>
-                      {order.payment_method === "qris" &&
-                      order.payment_proof_path ? (
-                        <button
-                          type="button"
-                          onClick={() => openProofModal(order)}
-                          className="inline-flex items-center gap-1 font-bold text-[#002F63] hover:underline"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Cek Bukti
-                        </button>
-                      ) : order.payment_method === "cash" &&
-                        order.payment_status !== "paid" ? (
-                        <button
-                          type="button"
-                          onClick={() => updatePaymentStatus(order.id, "paid")}
-                          className="font-bold text-[#16A34A] hover:underline"
-                        >
-                          Tandai Lunas
-                        </button>
-                      ) : null}
-                    </div>
-
-                    {col.key === "pending" && (
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => updateOrderStatus(order.id, "processing")}
-                          className="col-span-2 min-h-[48px] rounded-xl bg-[#16A34A] px-3 py-2 text-xs font-extrabold text-white"
-                        >
-                          Terima Pesanan
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateOrderStatus(order.id, "cancelled")}
-                          className="min-h-[48px] rounded-xl border border-red-300 bg-red-50 px-2 py-2 text-xs font-bold text-[#DC2626]"
-                        >
-                          Tolak
-                        </button>
+                      <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                        <span className="text-[#64748B]">
+                          Hak Stan:{" "}
+                          <b className="text-[#0F172A]">
+                            {formatRupiah(Number(order.subtotal_base_amount))}
+                          </b>
+                        </span>
+                        {order.payment_method === "qris" &&
+                        order.payment_proof_path ? (
+                          <button
+                            type="button"
+                            onClick={() => openProofModal(order)}
+                            className="inline-flex items-center gap-1 font-bold text-[#002F63] hover:underline"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Cek Bukti
+                          </button>
+                        ) : order.payment_method === "cash" &&
+                          order.payment_status !== "paid" ? (
+                          <button
+                            type="button"
+                            onClick={() => updatePaymentStatus(order.id, "paid")}
+                            className="font-bold text-[#16A34A] hover:underline"
+                          >
+                            Tandai Lunas
+                          </button>
+                        ) : null}
                       </div>
-                    )}
 
-                    {col.key === "processing" && (
-                      <button
-                        type="button"
-                        onClick={() => updateOrderStatus(order.id, "ready")}
-                        className="min-h-[48px] w-full rounded-xl bg-[#F59E0B] px-3 py-2 text-xs font-extrabold text-[#0F172A]"
-                      >
-                        Pesanan Siap
-                      </button>
-                    )}
+                      {col.key === "pending" && (
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateOrderStatus(order.id, "processing")
+                            }
+                            className="col-span-2 min-h-[48px] rounded-xl bg-[#16A34A] px-3 py-2 text-xs font-extrabold text-white transition hover:bg-green-700"
+                          >
+                            Terima Pesanan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRejectTarget(order)}
+                            className="min-h-[48px] rounded-xl border border-red-300 bg-red-50 px-2 py-2 text-xs font-bold text-[#DC2626] transition hover:bg-red-100"
+                          >
+                            Tolak
+                          </button>
+                        </div>
+                      )}
 
-                    {col.key === "ready" && (
-                      <button
-                        type="button"
-                        onClick={() => updateOrderStatus(order.id, "completed")}
-                        className="min-h-[48px] w-full rounded-xl bg-[#002F63] px-3 py-2 text-xs font-extrabold text-white"
-                      >
-                        Tandai Selesai
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </section>
-          );
-        })}
-      </div>
+                      {col.key === "processing" && (
+                        <button
+                          type="button"
+                          onClick={() => updateOrderStatus(order.id, "ready")}
+                          className="min-h-[48px] w-full rounded-xl bg-[#F59E0B] px-3 py-2 text-xs font-extrabold text-[#0F172A] transition hover:bg-[#D97706]"
+                        >
+                          Pesanan Siap
+                        </button>
+                      )}
+
+                      {col.key === "ready" && (
+                        <button
+                          type="button"
+                          onClick={() => updateOrderStatus(order.id, "completed")}
+                          className="min-h-[48px] w-full rounded-xl bg-[#002F63] px-3 py-2 text-xs font-extrabold text-white transition hover:bg-[#00224A]"
+                        >
+                          Tandai Selesai
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {/* Proof Verification Modal */}
       {selectedProofOrder && (
@@ -371,6 +459,22 @@ export default function PapanPenjualPage() {
           </div>
         </div>
       )}
+
+      {/* Confirm Reject Order */}
+      <ConfirmDialog
+        open={Boolean(rejectTarget)}
+        title="Tolak pesanan ini?"
+        description={
+          rejectTarget
+            ? `Pesanan ${rejectTarget.order_code} akan dibatalkan dan pembeli akan menerima pemberitahuan.`
+            : ""
+        }
+        confirmLabel="Ya, Tolak"
+        variant="danger"
+        loading={rejecting}
+        onConfirm={confirmRejectOrder}
+        onCancel={() => setRejectTarget(null)}
+      />
     </TenantShell>
   );
 }

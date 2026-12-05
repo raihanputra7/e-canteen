@@ -2,11 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { NavyHeader } from "@/components/ui/header";
 import { BottomNav } from "@/components/ui/bottom-nav";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toastNetworkError } from "@/lib/toast";
 
 export default function ProfilPage() {
   const router = useRouter();
@@ -14,7 +17,8 @@ export default function ProfilPage() {
   const [nimNip, setNimNip] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -38,32 +42,49 @@ export default function ProfilPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setMsg(null);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        full_name: fullName,
-        nim_nip: nimNip,
-        phone_number: phoneNumber,
-        is_profile_complete: true,
-      })
-      .eq("id", user.id);
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName,
+          nim_nip: nimNip,
+          phone_number: phoneNumber,
+          is_profile_complete: true,
+        })
+        .eq("id", user.id);
 
-    setSaving(false);
-    setMsg(error ? error.message : "Profil berhasil disimpan.");
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success("Profil berhasil disimpan.");
+      }
+    } catch {
+      toastNetworkError("Gagal menyimpan profil.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleLogout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/masuk");
-    router.refresh();
+    setLoggingOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      setLogoutOpen(false);
+      toast.success("Anda telah keluar dari akun.");
+      router.push("/masuk");
+      router.refresh();
+    } catch {
+      toastNetworkError("Gagal keluar dari akun.", handleLogout);
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -100,21 +121,15 @@ export default function ProfilPage() {
             required
           />
 
-          {msg && (
-            <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-[#002F63]">
-              {msg}
-            </p>
-          )}
-
           <div className="mt-auto flex flex-col gap-2.5 pt-4">
-            <Button type="submit" variant="primary" fullWidth disabled={saving}>
+            <Button type="submit" variant="primary" fullWidth loading={saving}>
               {saving ? "Menyimpan..." : "Simpan Profil"}
             </Button>
             <Button
               type="button"
               variant="danger"
               fullWidth
-              onClick={handleLogout}
+              onClick={() => setLogoutOpen(true)}
             >
               Keluar
             </Button>
@@ -123,6 +138,17 @@ export default function ProfilPage() {
       </main>
 
       <BottomNav />
+
+      <ConfirmDialog
+        open={logoutOpen}
+        title="Keluar dari akun?"
+        description="Anda akan keluar dari sesi pembeli E-Canteen Unpam Viktor."
+        confirmLabel="Ya, Keluar"
+        variant="danger"
+        loading={loggingOut}
+        onConfirm={handleLogout}
+        onCancel={() => setLogoutOpen(false)}
+      />
     </div>
   );
 }

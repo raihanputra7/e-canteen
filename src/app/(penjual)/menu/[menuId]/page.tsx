@@ -2,10 +2,13 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { TenantShell } from "@/components/penjual/tenant-shell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toastNetworkError } from "@/lib/toast";
 
 export default function FormMenuPage() {
   const { menuId } = useParams<{ menuId: string }>();
@@ -16,11 +19,15 @@ export default function FormMenuPage() {
   const [tenantName, setTenantName] = useState("Memuat...");
   const [boothCode, setBoothCode] = useState("—");
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<"food" | "beverage" | "snack">("food");
+  const [category, setCategory] = useState<"food" | "beverage" | "snack">(
+    "food",
+  );
   const [price, setPrice] = useState("15000");
   const [description, setDescription] = useState("");
   const [isAvailable, setIsAvailable] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -58,31 +65,58 @@ export default function FormMenuPage() {
     e.preventDefault();
     if (!tenantId) return;
     setSaving(true);
-    const supabase = createClient();
 
-    const payload = {
-      tenant_id: tenantId,
-      name,
-      category,
-      price: Number(price),
-      description: description || null,
-      is_available: isAvailable,
-    };
+    try {
+      const supabase = createClient();
+      const payload = {
+        tenant_id: tenantId,
+        name,
+        category,
+        price: Number(price),
+        description: description || null,
+        is_available: isAvailable,
+      };
 
-    if (isNew) {
-      await supabase.from("menus").insert(payload);
-    } else {
-      await supabase.from("menus").update(payload).eq("id", menuId);
+      const { error } = isNew
+        ? await supabase.from("menus").insert(payload)
+        : await supabase.from("menus").update(payload).eq("id", menuId);
+
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+
+      toast.success(
+        isNew
+          ? `Menu "${name}" berhasil ditambahkan.`
+          : `Menu "${name}" berhasil diperbarui.`,
+      );
+      router.push("/menu");
+    } catch {
+      toastNetworkError("Gagal menyimpan menu.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    router.push("/menu");
   };
 
   const handleDelete = async () => {
     if (isNew) return;
-    const supabase = createClient();
-    await supabase.from("menus").delete().eq("id", menuId);
-    router.push("/menu");
+    setDeleting(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from("menus").delete().eq("id", menuId);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      setDeleteOpen(false);
+      toast.success(`Menu "${name}" berhasil dihapus.`);
+      router.push("/menu");
+    } catch {
+      toastNetworkError("Gagal menghapus menu.", handleDelete);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -150,14 +184,14 @@ export default function FormMenuPage() {
           >
             Batal
           </Button>
-          <Button type="submit" variant="primary" disabled={saving}>
+          <Button type="submit" variant="primary" loading={saving}>
             {saving ? "Menyimpan..." : "Simpan Menu"}
           </Button>
           {!isNew && (
             <Button
               type="button"
               variant="danger"
-              onClick={handleDelete}
+              onClick={() => setDeleteOpen(true)}
               className="ml-auto"
             >
               Hapus
@@ -165,6 +199,17 @@ export default function FormMenuPage() {
           )}
         </div>
       </form>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title="Hapus menu ini?"
+        description={`Menu "${name}" akan dihapus permanen dari daftar stan Anda.`}
+        confirmLabel="Ya, Hapus"
+        variant="danger"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteOpen(false)}
+      />
     </TenantShell>
   );
 }

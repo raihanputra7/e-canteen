@@ -23,6 +23,37 @@ describe("Zod validators", () => {
     expect(ok.success).toBe(true);
   });
 
+  it("validates tenant registration fields and rejects admin role", () => {
+    const missingTenantFields = registerSchema.safeParse({
+      role: "tenant",
+      email: "penjual@unpam.ac.id",
+      password: "password123",
+      confirmPassword: "password123",
+      tenantName: "",
+      phoneNumber: "123",
+    });
+    expect(missingTenantFields.success).toBe(false);
+
+    const validTenant = registerSchema.safeParse({
+      role: "tenant",
+      email: "penjual@unpam.ac.id",
+      password: "password123",
+      confirmPassword: "password123",
+      fullName: "Budi Santoso",
+      tenantName: "Warung Bu Budi",
+      phoneNumber: "081234567890",
+    });
+    expect(validTenant.success).toBe(true);
+
+    const adminAttempt = registerSchema.safeParse({
+      role: "admin",
+      email: "hacker@unpam.ac.id",
+      password: "password123",
+      confirmPassword: "password123",
+    });
+    expect(adminAttempt.success).toBe(false);
+  });
+
   it("validates Indonesian WhatsApp phone numbers on profileSchema", () => {
     expect(
       profileSchema.safeParse({

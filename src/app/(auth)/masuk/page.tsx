@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { loginSchema } from "@/lib/validators/schemas";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { toastNetworkError } from "@/lib/toast";
 import type { z } from "zod";
 
 type LoginForm = z.input<typeof loginSchema>;
@@ -33,32 +35,45 @@ export default function MasukPage() {
   const onSubmit = async (values: LoginForm) => {
     setServerError(null);
     const supabase = createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: values.email,
-      password: values.password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: values.email,
+        password: values.password,
+      });
 
-    if (error || !data.user) {
-      setServerError("Email atau kata sandi salah.");
-      return;
+      if (error || !data.user) {
+        setServerError("Email atau kata sandi salah.");
+        toast.error("Email atau kata sandi salah.");
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, is_profile_complete, tenant_approval_status")
+        .eq("id", data.user.id)
+        .single();
+
+      toast.success("Berhasil masuk!");
+
+      if (profile?.role === "admin") {
+        router.push("/admin");
+      } else if (profile?.role === "tenant") {
+        if (profile.tenant_approval_status === "approved") {
+          router.push("/papan");
+        } else {
+          router.push("/menunggu-persetujuan");
+        }
+      } else if (!profile?.is_profile_complete) {
+        router.push("/lengkapi-profil");
+      } else {
+        router.push("/beranda");
+      }
+      router.refresh();
+    } catch {
+      const msg = "Gagal terhubung ke server. Periksa koneksi internet Anda.";
+      setServerError(msg);
+      toastNetworkError(msg);
     }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, is_profile_complete")
-      .eq("id", data.user.id)
-      .single();
-
-    if (profile?.role === "admin") {
-      router.push("/admin");
-    } else if (profile?.role === "tenant") {
-      router.push("/papan");
-    } else if (!profile?.is_profile_complete) {
-      router.push("/lengkapi-profil");
-    } else {
-      router.push("/beranda");
-    }
-    router.refresh();
   };
 
   return (
@@ -150,7 +165,7 @@ export default function MasukPage() {
             </p>
           )}
 
-          <Button type="submit" fullWidth disabled={isSubmitting}>
+          <Button type="submit" fullWidth loading={isSubmitting}>
             {isSubmitting ? "Memproses..." : "Masuk"}
           </Button>
 

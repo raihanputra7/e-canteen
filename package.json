@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "create-admin": "node --experimental-strip-types scripts/create-admin.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
@@ -23,6 +24,7 @@
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.56.1",
     "serwist": "^9.0.12",
+    "sonner": "^2.0.8",
     "web-push": "^3.6.7",
     "zod": "^3.24.3",
     "zustand": "^5.0.3"

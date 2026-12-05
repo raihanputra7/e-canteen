@@ -81,8 +81,8 @@ self.addEventListener("push", (event) => {
     const title = payload.title ?? "E-Canteen Unpam Viktor";
     const options: NotificationOptions = {
       body: payload.body ?? "Status pesanan Anda telah diperbarui.",
-      icon: "/icons/icon-192.svg",
-      badge: "/icons/icon-192.svg",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
       data: { url: payload.url ?? "/pesanan" },
     };
     event.waitUntil(self.registration.showNotification(title, options));

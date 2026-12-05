@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Bell, Check, Upload } from "lucide-react";
+import { Bell, Check, Upload, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
   formatRupiah,
@@ -13,6 +14,9 @@ import {
 import { NavyHeader } from "@/components/ui/header";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toastNetworkError } from "@/lib/toast";
 
 interface OrderDetail {
   id: string;
@@ -42,6 +46,14 @@ const STEPS: Array<{ key: OrderStatus; label: string }> = [
   { key: "completed", label: "Selesai" },
 ];
 
+const STATUS_TOAST: Record<OrderStatus, string> = {
+  pending: "Pesanan menunggu konfirmasi stan.",
+  processing: "Pesanan Anda sedang disiapkan!",
+  ready: "Pesanan Anda sudah siap diambil!",
+  completed: "Pesanan selesai. Selamat menikmati!",
+  cancelled: "Pesanan dibatalkan.",
+};
+
 export default function PesananDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -51,27 +63,36 @@ export default function PesananDetailPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pushSupported, setPushSupported] = useState(false);
   const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const loadOrder = useCallback(async () => {
-    const supabase = createClient();
-    const [{ data: ord }, { data: settings }] = await Promise.all([
-      supabase
-        .from("orders")
-        .select(
-          "id, order_code, tenant_id, order_type, table_number, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
-        )
-        .eq("id", orderId)
-        .single(),
-      supabase
-        .from("platform_settings")
-        .select("kantin_pay_name, kantin_pay_qris_url")
-        .eq("id", 1)
-        .single(),
-    ]);
-    if (ord) setOrder(ord as OrderDetail);
-    if (settings) {
-      setKantinPayName(settings.kantin_pay_name);
-      setQrisUrl(settings.kantin_pay_qris_url);
+    try {
+      const supabase = createClient();
+      const [{ data: ord, error }, { data: settings }] = await Promise.all([
+        supabase
+          .from("orders")
+          .select(
+            "id, order_code, tenant_id, order_type, table_number, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
+          )
+          .eq("id", orderId)
+          .single(),
+        supabase
+          .from("platform_settings")
+          .select("kantin_pay_name, kantin_pay_qris_url")
+          .eq("id", 1)
+          .single(),
+      ]);
+      if (error) {
+        toastNetworkError("Gagal memuat detail pesanan.", loadOrder);
+      }
+      if (ord) setOrder(ord as OrderDetail);
+      if (settings) {
+        setKantinPayName(settings.kantin_pay_name);
+        setQrisUrl(settings.kantin_pay_qris_url);
+      }
+    } catch {
+      toastNetworkError("Koneksi bermasalah saat memuat detail pesanan.", loadOrder);
     }
   }, [orderId]);
 
@@ -97,10 +118,14 @@ export default function PesananDetailPage() {
         (payload) => {
           const updated = payload.new as Partial<OrderDetail>;
           setOrder((prev) => (prev ? { ...prev, ...updated } : prev));
-          if (
-            updated.order_status === "ready" &&
-            "vibrate" in navigator
-          ) {
+          if (updated.order_status) {
+            toast.info(STATUS_TOAST[updated.order_status] ?? "Status pesanan diperbarui.");
+          } else if (updated.payment_status === "paid") {
+            toast.success("Pembayaran Anda telah dikonfirmasi lunas!");
+          } else if (updated.payment_status === "rejected") {
+            toast.error("Bukti pembayaran ditolak. Silakan unggah ulang.");
+          }
+          if (updated.order_status === "ready" && "vibrate" in navigator) {
             navigator.vibrate([200, 100, 200]);
           }
         },
@@ -115,7 +140,10 @@ export default function PesananDetailPage() {
   const handleEnablePush = async () => {
     try {
       const perm = await Notification.requestPermission();
-      if (perm !== "granted") return;
+      if (perm !== "granted") {
+        toast.info("Izin notifikasi belum diberikan.");
+        return;
+      }
       const reg = await navigator.serviceWorker.ready;
       const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidKey) return;
@@ -129,8 +157,9 @@ export default function PesananDetailPage() {
         body: JSON.stringify(sub.toJSON()),
       });
       setPushSubscribed(true);
+      toast.success("Notifikasi pesanan diaktifkan!");
     } catch {
-      // Ignore subscription failures gracefully
+      toast.error("Gagal mengaktifkan notifikasi di perangkat ini.");
     }
   };
 
@@ -140,42 +169,79 @@ export default function PesananDetailPage() {
     setUploadError(null);
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setUploadError("Format file harus JPG, PNG, atau WebP.");
+      const msg = "Format file harus JPG, PNG, atau WebP.";
+      setUploadError(msg);
+      toast.error(msg);
       return;
     }
     if (file.size > 3 * 1024 * 1024) {
-      setUploadError("Ukuran file maksimal 3 MB.");
+      const msg = "Ukuran file maksimal 3 MB.";
+      setUploadError(msg);
+      toast.error(msg);
       return;
     }
 
     setUploading(true);
-    const supabase = createClient();
-    const ext = file.name.split(".").pop() ?? "jpg";
-    const path = `${order.id}/proof-${Date.now()}.${ext}`;
+    try {
+      const supabase = createClient();
+      const ext = file.name.split(".").pop() ?? "jpg";
+      const path = `${order.id}/proof-${Date.now()}.${ext}`;
 
-    const { error: storageErr } = await supabase.storage
-      .from("payment-proofs")
-      .upload(path, file, { upsert: true });
+      const { error: storageErr } = await supabase.storage
+        .from("payment-proofs")
+        .upload(path, file, { upsert: true });
 
-    if (storageErr) {
+      if (storageErr) {
+        setUploadError(storageErr.message);
+        toast.error(storageErr.message);
+        return;
+      }
+
+      const { error: updateErr } = await supabase
+        .from("orders")
+        .update({
+          payment_proof_path: path,
+          payment_status: "awaiting_verification",
+        })
+        .eq("id", order.id);
+
+      if (updateErr) {
+        setUploadError(updateErr.message);
+        toast.error(updateErr.message);
+      } else {
+        toast.success("Bukti pembayaran berhasil diunggah!");
+        loadOrder();
+      }
+    } catch {
+      const msg = "Koneksi bermasalah saat mengunggah bukti bayar.";
+      setUploadError(msg);
+      toastNetworkError(msg);
+    } finally {
       setUploading(false);
-      setUploadError(storageErr.message);
-      return;
     }
+  };
 
-    const { error: updateErr } = await supabase
-      .from("orders")
-      .update({
-        payment_proof_path: path,
-        payment_status: "awaiting_verification",
-      })
-      .eq("id", order.id);
+  const handleCancelOrder = async () => {
+    if (!order) return;
+    setCancelling(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("orders")
+        .update({ order_status: "cancelled" })
+        .eq("id", order.id);
 
-    setUploading(false);
-    if (updateErr) {
-      setUploadError(updateErr.message);
-    } else {
-      loadOrder();
+      if (error) {
+        toast.error(error.message);
+      } else {
+        toast.success(`Pesanan ${order.order_code} berhasil dibatalkan.`);
+        setCancelOpen(false);
+        loadOrder();
+      }
+    } catch {
+      toastNetworkError("Gagal membatalkan pesanan.", handleCancelOrder);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -183,9 +249,11 @@ export default function PesananDetailPage() {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
         <NavyHeader title="Status Pesanan" backHref="/pesanan" />
-        <div className="p-6 text-center text-xs text-[#64748B]">
-          Memuat detail pesanan...
-        </div>
+        <main className="flex flex-col gap-4 px-4 py-4">
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
+        </main>
       </div>
     );
   }
@@ -194,6 +262,9 @@ export default function PesananDetailPage() {
     ? order.tenants[0]?.name
     : order.tenants?.name;
   const activeStepIndex = STEPS.findIndex((s) => s.key === order.order_status);
+  const canBuyerCancel =
+    order.order_status === "pending" &&
+    (order.payment_status === "unpaid" || order.payment_status === "rejected");
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-8">
@@ -222,8 +293,10 @@ export default function PesananDetailPage() {
         {order.order_status !== "cancelled" && (
           <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-center">
             {STEPS.map((st, idx) => {
-              const done = idx < activeStepIndex || order.order_status === "completed";
-              const current = idx === activeStepIndex && order.order_status !== "completed";
+              const done =
+                idx < activeStepIndex || order.order_status === "completed";
+              const current =
+                idx === activeStepIndex && order.order_status !== "completed";
               return (
                 <div key={st.key} className="flex flex-col items-center gap-1.5">
                   <div
@@ -296,6 +369,7 @@ export default function PesananDetailPage() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleProofUpload}
+                  disabled={uploading}
                   className="hidden"
                 />
               </label>
@@ -357,6 +431,19 @@ export default function PesananDetailPage() {
           </div>
         )}
 
+        {/* Cancel pending order CTA */}
+        {canBuyerCancel && (
+          <Button
+            type="button"
+            variant="danger"
+            fullWidth
+            onClick={() => setCancelOpen(true)}
+          >
+            <XCircle className="h-4 w-4" />
+            Batalkan Pesanan
+          </Button>
+        )}
+
         {/* Review CTA */}
         {order.order_status === "completed" && (
           <Link href={`/pesanan/${order.id}/ulasan`} className="block">
@@ -366,6 +453,17 @@ export default function PesananDetailPage() {
           </Link>
         )}
       </main>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        title="Batalkan pesanan ini?"
+        description={`Pesanan ${order.order_code} akan dibatalkan dan tidak diproses oleh stan.`}
+        confirmLabel="Ya, Batalkan"
+        variant="danger"
+        loading={cancelling}
+        onConfirm={handleCancelOrder}
+        onCancel={() => setCancelOpen(false)}
+      />
     </div>
   );
 }

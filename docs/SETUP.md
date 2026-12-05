@@ -56,14 +56,25 @@ Jalankan secara berurutan di Supabase SQL Editor (atau `supabase db push`):
 1. `supabase/migrations/202612030001_initial_schema.sql`
 2. `supabase/migrations/202612030002_functions_rpc_views.sql`
 3. `supabase/migrations/202612030003_rls_and_storage.sql`
-4. `supabase/seed.sql`
-5. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
+4. `supabase/migrations/202612030004_fix_profiles_rls.sql`
+5. `supabase/migrations/202612050005_tenant_registration_approval.sql`
+6. `supabase/seed.sql`
+7. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
 
 ### Membuat Akun Admin Pertama
+**Cara 1 — Skrip Otomatis (`scripts/create-admin.ts`, disarankan):**
+1. Tambahkan `ADMIN_EMAIL` dan `ADMIN_PASSWORD` (serta `SUPABASE_SERVICE_ROLE_KEY`) ke `.env.local`.
+2. Jalankan perintah berikut:
+   ```bash
+   npm run create-admin
+   ```
+   Skrip akan membuat akun Auth (terkonfirmasi) dan mengatur `role = 'admin'` pada tabel `profiles`. Admin dapat langsung masuk lewat `/masuk` dan otomatis diarahkan ke `/admin`.
+
+**Cara 2 — Manual via SQL Editor:**
 Setelah mendaftar melalui `/daftar` atau Supabase Auth Dashboard, jalankan SQL berikut di Supabase SQL Editor:
 ```sql
 update public.profiles
-set role = 'admin', is_profile_complete = true, full_name = 'Admin Kantin Viktor'
+set role = 'admin', is_profile_complete = true, tenant_approval_status = 'approved', full_name = 'Admin Kantin Viktor'
 where id = '<UUID_USER_ADMIN>';
 ```
 
@@ -86,8 +97,9 @@ npm run test:e2e   # Menjalankan uji E2E Playwright
    - `202612030002_functions_rpc_views.sql`
    - `202612030003_rls_and_storage.sql`
    - `202612030004_fix_profiles_rls.sql`
+   - `202612050005_tenant_registration_approval.sql`
    - `seed.sql`
-2. Pastikan akun admin pertama sudah dipromosikan menjadi `role = 'admin'`.
+2. Pastikan akun admin pertama sudah dibuat menggunakan `npm run create-admin` atau dipromosikan menjadi `role = 'admin'`.
 
 ### Langkah 2: Push Proyek ke GitHub
 1. Pastikan file `.env.local` **tidak** ikut ter-commit (`.gitignore` bawaan Next.js sudah mengabaikan `.env*.local`).

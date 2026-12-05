@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { profileSchema } from "@/lib/validators/schemas";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { toastNetworkError } from "@/lib/toast";
 import type { z } from "zod";
 
 type ProfileForm = z.infer<typeof profileSchema>;
@@ -28,39 +30,47 @@ export default function LengkapiProfilPage() {
   const onSubmit = async (values: ProfileForm) => {
     setServerError(null);
     const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    if (!user) {
-      router.push("/masuk");
-      return;
+      if (!user) {
+        router.push("/masuk");
+        return;
+      }
+
+      const { data: updated, error } = await supabase
+        .from("profiles")
+        .upsert(
+          {
+            id: user.id,
+            full_name: values.fullName,
+            nim_nip: values.nimNip,
+            phone_number: values.phoneNumber,
+            is_profile_complete: true,
+          },
+          { onConflict: "id" },
+        )
+        .select("id, is_profile_complete")
+        .single();
+
+      if (error || !updated?.is_profile_complete) {
+        const msg =
+          error?.message ??
+          "Gagal menyimpan profil. Pastikan migrasi & kebijakan RLS profiles sudah dijalankan.";
+        setServerError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      toast.success("Profil berhasil disimpan!");
+      window.location.assign("/beranda");
+    } catch {
+      const msg = "Koneksi bermasalah saat menyimpan profil.";
+      setServerError(msg);
+      toastNetworkError(msg);
     }
-
-    const { data: updated, error } = await supabase
-      .from("profiles")
-      .upsert(
-        {
-          id: user.id,
-          full_name: values.fullName,
-          nim_nip: values.nimNip,
-          phone_number: values.phoneNumber,
-          is_profile_complete: true,
-        },
-        { onConflict: "id" },
-      )
-      .select("id, is_profile_complete")
-      .single();
-
-    if (error || !updated?.is_profile_complete) {
-      setServerError(
-        error?.message ??
-          "Gagal menyimpan profil. Pastikan migrasi & kebijakan RLS profiles sudah dijalankan.",
-      );
-      return;
-    }
-
-    window.location.assign("/beranda");
   };
 
   return (
@@ -104,7 +114,7 @@ export default function LengkapiProfilPage() {
           )}
 
           <div className="mt-auto pt-4">
-            <Button type="submit" fullWidth disabled={isSubmitting}>
+            <Button type="submit" fullWidth loading={isSubmitting}>
               {isSubmitting ? "Menyimpan..." : "Simpan Profil"}
             </Button>
           </div>

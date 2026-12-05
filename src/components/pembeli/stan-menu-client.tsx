@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { Plus, Minus, Search, Star, UtensilsCrossed } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
 import { calculateItemPricing } from "@/lib/pricing";
 import { useCartStore } from "@/stores/cart";
 import { NavyHeader } from "@/components/ui/header";
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface MenuRow {
   id: string;
@@ -114,6 +115,10 @@ export function StanMenuClient({
     );
     if (res.conflict) {
       setPendingReplaceMenu(menu);
+    } else if (force) {
+      toast.success(`Keranjang diganti ke ${tenant.name}.`);
+    } else {
+      toast.success(`${menu.name} ditambahkan ke keranjang.`);
     }
   };
 
@@ -281,39 +286,20 @@ export function StanMenuClient({
       )}
 
       {/* Confirmation modal when switching tenant */}
-      {pendingReplaceMenu && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h3 className="text-base font-extrabold text-[#0F172A]">
-              Kosongkan keranjang?
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">
-              Keranjang hanya dapat berisi menu dari satu stan. Tambah menu dari{" "}
-              <b>{tenant.name}</b> dan hapus item sebelumnya?
-            </p>
-            <div className="mt-4 flex gap-2.5">
-              <Button
-                variant="outline"
-                fullWidth
-                onClick={() => setPendingReplaceMenu(null)}
-              >
-                Batal
-              </Button>
-              <Button
-                variant="primary"
-                fullWidth
-                onClick={() => {
-                  const m = pendingReplaceMenu;
-                  setPendingReplaceMenu(null);
-                  handleAdd(m, true);
-                }}
-              >
-                Ganti Stan
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(pendingReplaceMenu)}
+        title="Kosongkan keranjang?"
+        description={`Keranjang hanya dapat berisi menu dari satu stan. Tambah menu dari ${tenant.name} dan hapus item sebelumnya?`}
+        confirmLabel="Ganti Stan"
+        variant="primary"
+        onCancel={() => setPendingReplaceMenu(null)}
+        onConfirm={() => {
+          if (!pendingReplaceMenu) return;
+          const m = pendingReplaceMenu;
+          setPendingReplaceMenu(null);
+          handleAdd(m, true);
+        }}
+      />
     </div>
   );
 }

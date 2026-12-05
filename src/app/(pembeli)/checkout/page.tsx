@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
 import { calculateItemPricing, calculateOrderTotals } from "@/lib/pricing";
@@ -9,6 +10,7 @@ import { useCartStore } from "@/stores/cart";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { toastNetworkError } from "@/lib/toast";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -48,33 +50,41 @@ export default function CheckoutPage() {
     setSubmitting(true);
     setErrorMsg(null);
 
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("create_order", {
-      p_tenant_id: tenantId,
-      p_items: items.map((i) => ({
-        menu_id: i.menuId,
-        quantity: i.quantity,
-        note: i.note || null,
-      })),
-      p_order_type: orderType,
-      p_table_number: orderType === "dine_in" && tableNumber ? tableNumber : null,
-      p_payment_method: paymentMethod,
-      p_notes: null,
-    });
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("create_order", {
+        p_tenant_id: tenantId,
+        p_items: items.map((i) => ({
+          menu_id: i.menuId,
+          quantity: i.quantity,
+          note: i.note || null,
+        })),
+        p_order_type: orderType,
+        p_table_number: orderType === "dine_in" && tableNumber ? tableNumber : null,
+        p_payment_method: paymentMethod,
+        p_notes: null,
+      });
 
-    setSubmitting(false);
+      if (error) {
+        setErrorMsg(error.message);
+        toast.error(error.message);
+        return;
+      }
 
-    if (error) {
-      setErrorMsg(error.message);
-      return;
+      const order = data as { id: string; order_code: string };
+      clearCart();
+      setCreatedOrder(order);
+      toast.success(`Pesanan ${order.order_code} berhasil dibuat!`);
+      setTimeout(() => {
+        router.push(`/pesanan/${order.id}`);
+      }, 1200);
+    } catch {
+      const msg = "Gagal terhubung ke server saat membuat pesanan.";
+      setErrorMsg(msg);
+      toastNetworkError(msg, handlePlaceOrder);
+    } finally {
+      setSubmitting(false);
     }
-
-    const order = data as { id: string; order_code: string };
-    clearCart();
-    setCreatedOrder(order);
-    setTimeout(() => {
-      router.push(`/pesanan/${order.id}`);
-    }, 1200);
   };
 
   if (createdOrder) {
@@ -211,7 +221,8 @@ export default function CheckoutPage() {
           <Button
             variant="primary"
             fullWidth
-            disabled={submitting || items.length === 0}
+            loading={submitting}
+            disabled={items.length === 0}
             onClick={handlePlaceOrder}
           >
             {submitting ? "Membuat pesanan..." : "Buat Pesanan"}

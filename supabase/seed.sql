@@ -18,5 +18,12 @@ insert into public.booths (id, code, floor) values
   ('10000000-0000-0000-0000-000000000008', 'B-03', 2)
 on conflict (code) do nothing;
 
--- Note: For full demo accounts (1 admin, 5 tenants, 10 buyers, menus, ads, orders),
--- run `node scripts/seed-demo.mjs` with SUPABASE_SERVICE_ROLE_KEY as documented in docs/SETUP.md.
+-- Membuat / mempromosikan akun admin pertama:
+-- Cara 1 (disarankan): isi ADMIN_EMAIL, ADMIN_PASSWORD, dan SUPABASE_SERVICE_ROLE_KEY di .env.local lalu jalankan:
+--   npm run create-admin
+-- Cara 2 (manual SQL jika user auth sudah dibuat di Supabase Dashboard):
+--   update public.profiles
+--   set role = 'admin', is_profile_complete = true, tenant_approval_status = 'approved', full_name = 'Admin Kantin Viktor'
+--   where id = '<UUID_USER_ADMIN>';
+--
+-- Untuk data demo lengkap (1 admin, 5 tenant, 10 pembeli), ikuti panduan di docs/SETUP.md.

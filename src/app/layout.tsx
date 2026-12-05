@@ -6,6 +6,13 @@ export const metadata: Metadata = {
   title: "E-Canteen Unpam Viktor",
   description: "Pesan makanan tanpa antre di gedung kantin baru Universitas Pamulang Kampus Viktor",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -17,6 +24,7 @@ export const viewport: Viewport = {
   themeColor: "#003366",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

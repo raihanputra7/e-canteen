@@ -8,6 +8,9 @@ export interface Profile {
   phone_number: string | null;
   is_profile_complete: boolean;
   is_suspended: boolean;
+  tenant_approval_status: "pending" | "approved" | "rejected";
+  requested_tenant_name: string | null;
+  rejection_reason: string | null;
   created_at: string;
 }
 
