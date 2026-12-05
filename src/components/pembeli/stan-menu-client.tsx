@@ -211,9 +211,18 @@ export function StanMenuClient({
                     : "border-slate-200 bg-white shadow-xs"
                 }`}
               >
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#002F63]">
-                  <UtensilsCrossed className="h-6 w-6" />
-                </div>
+                {menu.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={menu.image_url}
+                    alt={menu.name}
+                    className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#002F63]">
+                    <UtensilsCrossed className="h-6 w-6" />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-sm font-bold text-[#0F172A]">
                     {menu.name}

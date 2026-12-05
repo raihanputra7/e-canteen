@@ -6,7 +6,7 @@ export const revalidate = 15;
 export default async function BerandaPage() {
   const supabase = await createClient();
 
-  const [{ data: tenants }, { data: ratings }, { data: ads }] =
+  const [{ data: tenants }, { data: ratings }, { data: ads }, { data: menus }] =
     await Promise.all([
       supabase
         .from("tenants")
@@ -19,6 +19,11 @@ export default async function BerandaPage() {
         .eq("status", "active")
         .lte("starts_at", new Date().toISOString())
         .gte("ends_at", new Date().toISOString()),
+      supabase
+        .from("menus")
+        .select("tenant_id, name")
+        .eq("is_available", true)
+        .order("created_at", { ascending: true }),
     ]);
 
   const ratingMap = new Map(
@@ -30,6 +35,13 @@ export default async function BerandaPage() {
       },
     ]),
   );
+
+  const favMenuMap = new Map<string, string>();
+  for (const m of menus ?? []) {
+    if (!favMenuMap.has(m.tenant_id as string)) {
+      favMenuMap.set(m.tenant_id as string, m.name as string);
+    }
+  }
 
   const normalizedTenants = (tenants ?? [])
     .map((t) => {
@@ -45,6 +57,7 @@ export default async function BerandaPage() {
         floor: boothRaw?.floor ?? 1,
         avgRating: r.avg,
         reviewCount: r.count,
+        favoriteMenu: favMenuMap.get(t.id) ?? null,
       };
     })
     .sort((a, b) => a.boothCode.localeCompare(b.boothCode));

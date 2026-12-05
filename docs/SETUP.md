@@ -59,8 +59,9 @@ Jalankan secara berurutan di Supabase SQL Editor (atau `supabase db push`):
 4. `supabase/migrations/202612030004_fix_profiles_rls.sql`
 5. `supabase/migrations/202612050005_tenant_registration_approval.sql`
 6. `supabase/migrations/202612050006_courier_feature.sql`
-7. `supabase/seed.sql`
-8. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
+7. `supabase/migrations/202612050007_fix_tenants_rls_and_storage.sql`
+8. `supabase/seed.sql`
+9. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
 
 ### Membuat Akun Admin Pertama
 **Cara 1 — Skrip Otomatis (`scripts/create-admin.ts`, disarankan):**
@@ -100,6 +101,7 @@ npm run test:e2e   # Menjalankan uji E2E Playwright
    - `202612030004_fix_profiles_rls.sql`
    - `202612050005_tenant_registration_approval.sql`
    - `202612050006_courier_feature.sql`
+   - `202612050007_fix_tenants_rls_and_storage.sql`
    - `seed.sql`
 2. Pastikan akun admin pertama sudah dibuat menggunakan `npm run create-admin` atau dipromosikan menjadi `role = 'admin'`.
 
