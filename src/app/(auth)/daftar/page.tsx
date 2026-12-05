@@ -12,6 +12,7 @@ import { registerSchema } from "@/lib/validators/schemas";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useLoadingOverlay } from "@/components/ui/loading-overlay";
 import { toastNetworkError } from "@/lib/toast";
 import type { z } from "zod";
 
@@ -19,6 +20,7 @@ type RegisterForm = z.input<typeof registerSchema>;
 
 export default function DaftarPage() {
   const router = useRouter();
+  const { showLoading, hideLoading } = useLoadingOverlay();
   const [serverError, setServerError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
@@ -46,6 +48,7 @@ export default function DaftarPage() {
   const onSubmit = async (values: RegisterForm) => {
     setServerError(null);
     setInfoMessage(null);
+    showLoading("Mendaftarkan akun", "Sebentar ya, sedang memproses data");
     const supabase = createClient();
 
     try {
@@ -64,6 +67,7 @@ export default function DaftarPage() {
       });
 
       if (error) {
+        hideLoading();
         setServerError(error.message);
         toast.error(error.message);
         return;
@@ -79,6 +83,7 @@ export default function DaftarPage() {
         }
         router.refresh();
       } else {
+        hideLoading();
         const msg = isTenant
           ? "Pendaftaran penjual berhasil! Periksa email untuk verifikasi, lalu tunggu persetujuan admin."
           : "Pendaftaran berhasil! Silakan periksa email Anda untuk verifikasi lalu masuk.";
@@ -86,6 +91,7 @@ export default function DaftarPage() {
         toast.success(msg);
       }
     } catch {
+      hideLoading();
       const errMsg = "Koneksi bermasalah saat mendaftar.";
       setServerError(errMsg);
       toastNetworkError(errMsg);

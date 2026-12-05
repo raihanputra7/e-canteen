@@ -10,6 +10,7 @@ import { profileSchema } from "@/lib/validators/schemas";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useLoadingOverlay } from "@/components/ui/loading-overlay";
 import { toastNetworkError } from "@/lib/toast";
 import type { z } from "zod";
 
@@ -17,6 +18,7 @@ type ProfileForm = z.infer<typeof profileSchema>;
 
 export default function LengkapiProfilPage() {
   const router = useRouter();
+  const { showLoading, hideLoading } = useLoadingOverlay();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -29,6 +31,7 @@ export default function LengkapiProfilPage() {
 
   const onSubmit = async (values: ProfileForm) => {
     setServerError(null);
+    showLoading("Menyimpan profil", "Menyiapkan beranda kantin");
     const supabase = createClient();
     try {
       const {
@@ -36,6 +39,7 @@ export default function LengkapiProfilPage() {
       } = await supabase.auth.getUser();
 
       if (!user) {
+        hideLoading();
         router.push("/masuk");
         return;
       }
@@ -56,6 +60,7 @@ export default function LengkapiProfilPage() {
         .single();
 
       if (error || !updated?.is_profile_complete) {
+        hideLoading();
         const msg =
           error?.message ??
           "Gagal menyimpan profil. Pastikan migrasi & kebijakan RLS profiles sudah dijalankan.";
@@ -67,6 +72,7 @@ export default function LengkapiProfilPage() {
       toast.success("Profil berhasil disimpan!");
       window.location.assign("/beranda");
     } catch {
+      hideLoading();
       const msg = "Koneksi bermasalah saat menyimpan profil.";
       setServerError(msg);
       toastNetworkError(msg);

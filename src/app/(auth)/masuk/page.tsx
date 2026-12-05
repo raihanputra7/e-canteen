@@ -11,6 +11,7 @@ import { loginSchema } from "@/lib/validators/schemas";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useLoadingOverlay } from "@/components/ui/loading-overlay";
 import { toastNetworkError } from "@/lib/toast";
 import type { z } from "zod";
 
@@ -18,6 +19,7 @@ type LoginForm = z.input<typeof loginSchema>;
 
 export default function MasukPage() {
   const router = useRouter();
+  const { showLoading, hideLoading } = useLoadingOverlay();
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -34,6 +36,7 @@ export default function MasukPage() {
 
   const onSubmit = async (values: LoginForm) => {
     setServerError(null);
+    showLoading("Masuk ke akun", "Sebentar ya, sedang memuat halaman tujuan");
     const supabase = createClient();
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -42,6 +45,7 @@ export default function MasukPage() {
       });
 
       if (error || !data.user) {
+        hideLoading();
         setServerError("Email atau kata sandi salah.");
         toast.error("Email atau kata sandi salah.");
         return;
@@ -70,6 +74,7 @@ export default function MasukPage() {
       }
       router.refresh();
     } catch {
+      hideLoading();
       const msg = "Gagal terhubung ke server. Periksa koneksi internet Anda.";
       setServerError(msg);
       toastNetworkError(msg);

@@ -30,6 +30,24 @@ function roleHome(role: string | null, tenantApproved = true): string {
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
+  const pathname = request.nextUrl.pathname;
+  const isPublic = PUBLIC_PATHS.some(
+    (p) => pathname === p || (p !== "/" && pathname.startsWith(p)),
+  );
+  const isApi = pathname.startsWith("/api/");
+
+  if (isApi) {
+    return supabaseResponse;
+  }
+
+  // Fast path: skip Supabase network roundtrip for public routes when no auth cookie is present
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+  if (isPublic && !hasAuthCookie) {
+    return supabaseResponse;
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
@@ -62,16 +80,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some(
-    (p) => pathname === p || (p !== "/" && pathname.startsWith(p)),
-  );
-  const isApi = pathname.startsWith("/api/");
-
-  if (isApi) {
-    return supabaseResponse;
-  }
 
   if (!user) {
     if (!isPublic) {

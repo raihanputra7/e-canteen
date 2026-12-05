@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { Download, Share, Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { Button } from "@/components/ui/button";
+import { NavButton } from "@/components/ui/nav-button";
 
 export default function LandingPage() {
   const { canInstall, isIos, shouldShowInstallCard, promptInstall } =
@@ -112,25 +112,27 @@ export default function LandingPage() {
           </>
         )}
 
-        <Link href="/masuk" className="block">
-          <Button
-            variant="secondary"
-            fullWidth
-            className="min-h-[clamp(44px,6dvh,48px)] py-2.5"
-          >
-            Masuk
-          </Button>
-        </Link>
+        <NavButton
+          href="/masuk"
+          variant="secondary"
+          fullWidth
+          loadingText="Membuka halaman masuk..."
+          overlayText="Membuka halaman masuk"
+          className="min-h-[clamp(44px,6dvh,48px)] py-2.5"
+        >
+          Masuk
+        </NavButton>
 
-        <Link href="/daftar" className="block">
-          <Button
-            variant="outline"
-            fullWidth
-            className="min-h-[clamp(44px,6dvh,48px)] py-2.5"
-          >
-            Daftar Akun Baru
-          </Button>
-        </Link>
+        <NavButton
+          href="/daftar"
+          variant="outline"
+          fullWidth
+          loadingText="Membuka registrasi..."
+          overlayText="Membuka registrasi"
+          className="min-h-[clamp(44px,6dvh,48px)] py-2.5"
+        >
+          Daftar Akun Baru
+        </NavButton>
       </section>
 
       {/* Install Guide Modal (iOS & browsers without native beforeinstallprompt) */}

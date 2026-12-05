@@ -18,6 +18,209 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ==========================================================
+   NOODLE LOADER — Pure CSS animated noodle bowl (E-Canteen)
+   ========================================================== */
+.noodle-loader {
+  --nl-bowl: #c8372d;
+  --nl-bowl-dark: #9f2a22;
+  --nl-broth: #e9a84c;
+  --nl-noodle: #f6dc8b;
+  --nl-noodle-edge: #d9b955;
+  --nl-wood: #b9854f;
+  --nl-text: #002F63;
+
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 24px 20px 18px;
+  color: var(--nl-text);
+}
+
+.noodle-loader svg {
+  width: 150px;
+  height: auto;
+  overflow: visible;
+}
+
+.noodle-loader--compact svg {
+  width: 112px;
+}
+
+.noodle-loader__card {
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  border: 1px solid rgba(252, 211, 77, 0.7);
+  background: rgba(255, 250, 242, 0.94);
+  box-shadow: 0 20px 40px -12px rgba(0, 47, 99, 0.22);
+  padding: 22px 28px 18px;
+  animation: nl-fade-in 150ms ease-out;
+}
+
+.noodle-loader__text {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #002F63;
+}
+
+.noodle-loader__text span {
+  display: inline-block;
+  animation: nl-dot 1.2s infinite;
+}
+.noodle-loader__text span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.noodle-loader__text span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.noodle-loader__sub {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.noodle-loader--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 16px;
+  background: rgba(248, 250, 252, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: nl-fade-in 150ms ease-out;
+}
+
+.nl-steam path {
+  fill: none;
+  stroke: #b9aca2;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: nl-steam 2.4s ease-in-out infinite;
+}
+.nl-steam path:nth-child(2) {
+  animation-delay: 0.6s;
+}
+.nl-steam path:nth-child(3) {
+  animation-delay: 1.2s;
+}
+
+.nl-noodles path {
+  fill: none;
+  stroke: var(--nl-noodle);
+  stroke-width: 5;
+  stroke-linecap: round;
+  animation: nl-wiggle 1.6s ease-in-out infinite alternate;
+}
+.nl-noodles path:nth-child(2) {
+  animation-delay: -0.4s;
+}
+.nl-noodles path:nth-child(3) {
+  animation-delay: -0.8s;
+}
+.nl-noodles path:nth-child(4) {
+  animation-delay: -1.2s;
+}
+
+.nl-chopsticks {
+  transform-origin: 150px 70px;
+  animation: nl-lift 2.4s ease-in-out infinite;
+}
+
+.nl-strand {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: nl-strand 2.4s ease-in-out infinite;
+}
+
+.nl-bowl {
+  transform-origin: 100px 170px;
+  animation: nl-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes nl-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nl-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  35% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+@keyframes nl-wiggle {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes nl-lift {
+  0%,
+  100% {
+    transform: translateY(14px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes nl-strand {
+  0%,
+  100% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes nl-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1.5px);
+  }
+}
+
+@keyframes nl-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

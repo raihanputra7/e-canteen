@@ -10,10 +10,12 @@ import { useCartStore } from "@/stores/cart";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useLoadingOverlay } from "@/components/ui/loading-overlay";
 import { toastNetworkError } from "@/lib/toast";
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { showLoading, hideLoading } = useLoadingOverlay();
   const { items, tenantId, clearCart } = useCartStore();
 
   const [orderType, setOrderType] = useState<"dine_in" | "takeaway">("dine_in");
@@ -49,6 +51,7 @@ export default function CheckoutPage() {
     if (!tenantId || items.length === 0) return;
     setSubmitting(true);
     setErrorMsg(null);
+    showLoading("Menyiapkan pesananmu", "Sebentar ya, mienya lagi diseduh");
 
     try {
       const supabase = createClient();
@@ -66,12 +69,14 @@ export default function CheckoutPage() {
       });
 
       if (error) {
+        hideLoading();
         setErrorMsg(error.message);
         toast.error(error.message);
         return;
       }
 
       const order = data as { id: string; order_code: string };
+      hideLoading();
       clearCart();
       setCreatedOrder(order);
       toast.success(`Pesanan ${order.order_code} berhasil dibuat!`);
@@ -79,6 +84,7 @@ export default function CheckoutPage() {
         router.push(`/pesanan/${order.id}`);
       }, 1200);
     } catch {
+      hideLoading();
       const msg = "Gagal terhubung ke server saat membuat pesanan.";
       setErrorMsg(msg);
       toastNetworkError(msg, handlePlaceOrder);
