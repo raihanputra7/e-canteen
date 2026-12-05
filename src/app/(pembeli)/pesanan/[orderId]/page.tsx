@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
   DELIVERY_STATUS_LABEL,
+  PAYMENT_METHOD_LABEL,
   formatRupiah,
   type DeliveryStatus,
   type OrderStatus,
@@ -84,24 +85,32 @@ export default function PesananDetailPage() {
     reviewCount: number;
   } | null>(null);
   const [deliveryProofUrl, setDeliveryProofUrl] = useState<string | null>(null);
+  const [hasReviewed, setHasReviewed] = useState(false);
 
   const loadOrder = useCallback(async () => {
     try {
       const supabase = createClient();
-      const [{ data: ord, error }, { data: settings }] = await Promise.all([
-        supabase
-          .from("orders")
-          .select(
-            "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, delivery_proof_path, subtotal_base_amount, markup_percent, markup_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal, subtotal_buyer, item_note)",
-          )
-          .eq("id", orderId)
-          .single(),
-        supabase
-          .from("platform_settings")
-          .select("kantin_pay_name, kantin_pay_qris_url, static_qris_payload")
-          .eq("id", 1)
-          .single(),
-      ]);
+      const [{ data: ord, error }, { data: settings }, { data: reviewRow }] =
+        await Promise.all([
+          supabase
+            .from("orders")
+            .select(
+              "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, delivery_proof_path, subtotal_base_amount, markup_percent, markup_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal, subtotal_buyer, item_note)",
+            )
+            .eq("id", orderId)
+            .single(),
+          supabase
+            .from("platform_settings")
+            .select("kantin_pay_name, kantin_pay_qris_url, static_qris_payload")
+            .eq("id", 1)
+            .single(),
+          supabase
+            .from("reviews")
+            .select("id")
+            .eq("order_id", orderId)
+            .maybeSingle(),
+        ]);
+      setHasReviewed(Boolean(reviewRow));
       if (error) {
         toastNetworkError("Gagal memuat detail pesanan.", loadOrder);
       }
@@ -337,9 +346,12 @@ export default function PesananDetailPage() {
                 ? "Antar Kurir"
                 : "Takeaway"}
           </p>
-          <div className="mt-3 flex justify-center gap-2">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             <OrderStatusBadge status={order.order_status} />
             <PaymentStatusBadge status={order.payment_status} />
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-[#002F63]">
+              {PAYMENT_METHOD_LABEL[order.payment_method]}
+            </span>
           </div>
         </div>
 
@@ -504,6 +516,12 @@ export default function PesananDetailPage() {
               </div>
             ))}
             <div className="mt-1.5 flex justify-between border-t border-slate-100 pt-2 text-[#334155]">
+              <span>Metode Pembayaran</span>
+              <span className="font-semibold text-[#002F63]">
+                {PAYMENT_METHOD_LABEL[order.payment_method]}
+              </span>
+            </div>
+            <div className="flex justify-between text-[#334155]">
               <span>Subtotal Menu</span>
               <span className="font-semibold">
                 {formatRupiah(Number(order.subtotal_base_amount))}
@@ -563,13 +581,19 @@ export default function PesananDetailPage() {
         )}
 
         {/* Review CTA */}
-        {order.order_status === "completed" && (
-          <Link href={`/pesanan/${order.id}/ulasan`} className="block">
-            <Button variant="primary" fullWidth>
-              Beri Ulasan & Rating
+        {order.order_status === "completed" &&
+          (hasReviewed ? (
+            <Button variant="secondary" fullWidth disabled>
+              <Check className="h-4 w-4" />
+              Anda sudah melakukan rating
             </Button>
-          </Link>
-        )}
+          ) : (
+            <Link href={`/pesanan/${order.id}/ulasan`} className="block">
+              <Button variant="primary" fullWidth>
+                Beri Ulasan & Rating
+              </Button>
+            </Link>
+          ))}
       </main>
 
       <ConfirmDialog

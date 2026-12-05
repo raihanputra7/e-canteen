@@ -5,7 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { formatDateTimeJakarta, formatRupiah, type OrderStatus } from "@/lib/format";
+import {
+  PAYMENT_METHOD_LABEL,
+  formatDateTimeJakarta,
+  formatRupiah,
+  type OrderStatus,
+  type PaymentMethod,
+} from "@/lib/format";
 import { NavyHeader } from "@/components/ui/header";
 import { BottomNav } from "@/components/ui/bottom-nav";
 import { OrderStatusBadge } from "@/components/ui/badge";
@@ -18,6 +24,7 @@ interface OrderListRow {
   order_code: string;
   total_amount: number;
   order_status: OrderStatus;
+  payment_method: PaymentMethod;
   created_at: string;
   tenants?: { name: string } | { name: string }[] | null;
 }
@@ -45,7 +52,9 @@ export default function PesananPage() {
       if (!user) return null;
       const { data, error } = await supabase
         .from("orders")
-        .select("id, order_code, total_amount, order_status, created_at, tenants(name)")
+        .select(
+          "id, order_code, total_amount, order_status, payment_method, created_at, tenants(name)",
+        )
         .eq("buyer_id", user.id)
         .order("created_at", { ascending: false });
       if (error) {
@@ -176,7 +185,8 @@ export default function PesananPage() {
                       {o.order_code}
                     </p>
                     <p className="text-xs font-medium text-[#64748B]">
-                      {tName ?? "Stan Kantin"}
+                      {tName ?? "Stan Kantin"} ·{" "}
+                      {PAYMENT_METHOD_LABEL[o.payment_method]}
                     </p>
                     <p className="mt-1 text-[11px] text-[#94A3B8]">
                       {formatDateTimeJakarta(o.created_at)}

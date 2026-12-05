@@ -35,23 +35,29 @@ export default function UlasanPage() {
   const [courierComment, setCourierComment] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
-    supabase
-      .from("orders")
-      .select("tenant_id, order_type, courier_id")
-      .eq("id", orderId)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setTenantId(data.tenant_id);
-          if (data.order_type === "delivery" && data.courier_id) {
-            setCourierId(data.courier_id);
-          }
+    Promise.all([
+      supabase
+        .from("orders")
+        .select("tenant_id, order_type, courier_id")
+        .eq("id", orderId)
+        .single(),
+      supabase.from("reviews").select("id").eq("order_id", orderId).maybeSingle(),
+    ]).then(([{ data }, { data: rev }]) => {
+      if (data) {
+        setTenantId(data.tenant_id);
+        if (data.order_type === "delivery" && data.courier_id) {
+          setCourierId(data.courier_id);
         }
-      });
+      }
+      if (rev) {
+        setAlreadyReviewed(true);
+      }
+    });
   }, [orderId]);
 
   const toggleTag = (t: string) => {
@@ -68,7 +74,7 @@ export default function UlasanPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tenantId) return;
+    if (!tenantId || alreadyReviewed) return;
     setSubmitting(true);
     setMessage(null);
 
@@ -266,6 +272,12 @@ export default function UlasanPage() {
             </div>
           )}
 
+          {alreadyReviewed && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+              Anda sudah melakukan rating untuk pesanan ini.
+            </p>
+          )}
+
           {message && (
             <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-[#002F63]">
               {message}
@@ -273,8 +285,17 @@ export default function UlasanPage() {
           )}
 
           <div className="mt-auto">
-            <Button type="submit" fullWidth loading={submitting}>
-              {submitting ? "Mengirim..." : "Kirim Ulasan"}
+            <Button
+              type="submit"
+              fullWidth
+              loading={submitting}
+              disabled={alreadyReviewed}
+            >
+              {alreadyReviewed
+                ? "Anda sudah melakukan rating"
+                : submitting
+                  ? "Mengirim..."
+                  : "Kirim Ulasan"}
             </Button>
           </div>
         </form>

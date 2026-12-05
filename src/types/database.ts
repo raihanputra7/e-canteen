@@ -133,7 +133,9 @@ export interface WalletTransaction {
     | "courier_earning"
     | "withdrawal"
     | "platform_earning"
-    | "cash_commission";
+    | "cash_commission"
+    | "ad_payment"
+    | "ad_refund";
   direction: "credit" | "debit";
   amount: number;
   description: string;

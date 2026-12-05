@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { toastNetworkError } from "@/lib/toast";
 
 interface AdminAdRow {
   id: string;
@@ -30,10 +32,31 @@ export default function AdminIklanPage() {
     loadAds();
   }, [loadAds]);
 
-  const updateStatus = async (id: string, status: string) => {
-    const supabase = createClient();
-    await supabase.from("tenant_ads").update({ status }).eq("id", id);
-    loadAds();
+  const updateStatus = async (
+    id: string,
+    status: "active" | "paused" | "rejected",
+  ) => {
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("review_tenant_ad", {
+        p_ad_id: id,
+        p_status: status,
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success(
+        status === "active"
+          ? "Iklan stan disetujui dan diaktifkan."
+          : status === "paused"
+            ? "Iklan stan dijeda."
+            : "Iklan ditolak & biaya iklan dikembalikan ke Kantin-Pay stan.",
+      );
+      loadAds();
+    } catch {
+      toastNetworkError("Gagal memperbarui status iklan.");
+    }
   };
 
   return (

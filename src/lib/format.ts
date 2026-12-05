@@ -70,3 +70,11 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   paid: "Lunas",
   rejected: "Ditolak",
 };
+
+export type PaymentMethod = "qris" | "cash" | "wallet";
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  wallet: "Saldo Kantin-Pay",
+  qris: "QRIS Dinamis",
+  cash: "Tunai di loket",
+};
