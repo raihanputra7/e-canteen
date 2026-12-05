@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
-import { calculateItemPricing, calculateOrderTotals } from "@/lib/pricing";
+import { calculateOrderTotals } from "@/lib/pricing";
 import { useCartStore } from "@/stores/cart";
 import { NavyHeader } from "@/components/ui/header";
 import { Input } from "@/components/ui/input";
@@ -142,7 +142,13 @@ export default function CheckoutPage() {
       <main className="flex flex-1 flex-col gap-4 px-4 py-4">
         <div>
           <p className="mb-2 text-xs font-bold text-[#0F172A]">Tipe pesanan</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div
+            className={
+              paymentMethod === "cash"
+                ? "grid grid-cols-2 gap-2"
+                : "grid grid-cols-3 gap-2"
+            }
+          >
             <button
               type="button"
               onClick={() => setOrderType("dine_in")}
@@ -167,18 +173,20 @@ export default function CheckoutPage() {
               <p className="text-xs font-bold text-[#0F172A]">Takeaway</p>
               <p className="text-[11px] text-[#64748B]">Bungkus</p>
             </button>
-            <button
-              type="button"
-              onClick={() => setOrderType("delivery")}
-              className={`rounded-2xl border p-3 text-left ${
-                orderType === "delivery"
-                  ? "border-2 border-[#002F63] bg-blue-50/70"
-                  : "border-slate-200 bg-white"
-              }`}
-            >
-              <p className="text-xs font-bold text-[#002F63]">Antar Kurir</p>
-              <p className="text-[11px] font-semibold text-[#16A34A]">+Rp30</p>
-            </button>
+            {paymentMethod !== "cash" && (
+              <button
+                type="button"
+                onClick={() => setOrderType("delivery")}
+                className={`rounded-2xl border p-3 text-left ${
+                  orderType === "delivery"
+                    ? "border-2 border-[#002F63] bg-blue-50/70"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <p className="text-xs font-bold text-[#002F63]">Antar Kurir</p>
+                <p className="text-[11px] font-semibold text-[#16A34A]">+Rp30</p>
+              </button>
+            )}
           </div>
         </div>
 
@@ -246,7 +254,10 @@ export default function CheckoutPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMethod("cash")}
+                onClick={() => {
+                  setPaymentMethod("cash");
+                  if (orderType === "delivery") setOrderType("dine_in");
+                }}
                 className={`rounded-2xl border p-3.5 text-left ${
                   paymentMethod === "cash"
                     ? "border-2 border-[#002F63] bg-blue-50/70"
@@ -263,24 +274,28 @@ export default function CheckoutPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="mb-2 text-xs font-bold text-[#0F172A]">Ringkasan</p>
           <div className="flex flex-col gap-1.5 text-xs">
-            {items.map((item) => {
-              const p = calculateItemPricing(
-                item.basePrice,
-                item.quantity,
-                markupPercent,
-                roundingUnit,
-              );
-              return (
-                <div key={item.menuId} className="flex justify-between">
-                  <span>
-                    {item.quantity}× {item.name}
-                  </span>
-                  <span className="font-semibold">
-                    {formatRupiah(p.subtotalBuyer)}
-                  </span>
-                </div>
-              );
-            })}
+            {items.map((item) => (
+              <div key={item.menuId} className="flex justify-between">
+                <span>
+                  {item.quantity}× {item.name}
+                </span>
+                <span className="font-semibold">
+                  {formatRupiah(item.basePrice * item.quantity)}
+                </span>
+              </div>
+            ))}
+            <div className="mt-1.5 flex justify-between border-t border-slate-100 pt-2 text-[#334155]">
+              <span>Subtotal Menu</span>
+              <span className="font-semibold">
+                {formatRupiah(totals.subtotalBaseAmount)}
+              </span>
+            </div>
+            <div className="flex justify-between text-[#334155]">
+              <span>Biaya Layanan Platform ({markupPercent}%)</span>
+              <span className="font-semibold">
+                {formatRupiah(totals.markupAmount)}
+              </span>
+            </div>
             {deliveryFee > 0 && (
               <div className="flex justify-between text-[#0F172A]">
                 <span>Ongkir Kurir Mahasiswa</span>

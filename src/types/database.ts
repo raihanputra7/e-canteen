@@ -22,6 +22,7 @@ export interface PlatformSettings {
   kantin_pay_name: string;
   kantin_pay_qris_url: string | null;
   static_qris_payload: string | null;
+  platform_wallet_balance: number;
   updated_at: string;
 }
 
@@ -130,7 +131,9 @@ export interface WalletTransaction {
     | "order_refund"
     | "tenant_earning"
     | "courier_earning"
-    | "withdrawal";
+    | "withdrawal"
+    | "platform_earning"
+    | "cash_commission";
   direction: "credit" | "debit";
   amount: number;
   description: string;
@@ -152,6 +155,16 @@ export interface TenantWithdrawal {
   id: string;
   tenant_id: string;
   owner_id: string;
+  amount: number;
+  destination_info: string;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  created_at: string;
+}
+
+export interface UserWithdrawal {
+  id: string;
+  user_id: string;
   amount: number;
   destination_info: string;
   status: "pending" | "approved" | "rejected";

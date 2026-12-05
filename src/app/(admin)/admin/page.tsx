@@ -20,6 +20,7 @@ interface PeakData {
 export default function AdminDashboardPage() {
   const [peak, setPeak] = useState<PeakData | null>(null);
   const [adsRevenue, setAdsRevenue] = useState(0);
+  const [platformBalance, setPlatformBalance] = useState(0);
   const [markupPercent, setMarkupPercent] = useState("5");
   const [roundingUnit, setRoundingUnit] = useState("100");
   const [kantinPayName, setKantinPayName] = useState("Kantin-Pay Unpam Viktor");
@@ -58,6 +59,7 @@ export default function AdminDashboardPage() {
           setMarkupPercent(String(data.markup_percent));
           setRoundingUnit(String(data.rounding_unit));
           setKantinPayName(data.kantin_pay_name);
+          setPlatformBalance(Number(data.platform_wallet_balance ?? 0));
         }
       });
   }, []);
@@ -117,6 +119,9 @@ export default function AdminDashboardPage() {
           </p>
           <p className="mt-1 text-2xl font-black text-[#16A34A]">
             {formatRupiah(Number(peak?.summary.total_markup_revenue ?? 0))}
+          </p>
+          <p className="mt-1 text-[11px] font-semibold text-[#64748B]">
+            Saldo Kantin-Pay Platform: {formatRupiah(platformBalance)}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">

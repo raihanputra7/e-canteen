@@ -149,15 +149,30 @@ export default function RekapPenjualPage() {
       {/* Tenant Wallet Card + Withdraw Form */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl bg-gradient-to-br from-[#00224A] to-[#002F63] p-5 text-white shadow-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#F59E0B]">
-            <Wallet className="h-4 w-4" />
-            <span>Saldo Pendapatan Stan (Kantin-Pay)</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#F59E0B]">
+              <Wallet className="h-4 w-4" />
+              <span>Saldo Pendapatan Stan (Kantin-Pay)</span>
+            </div>
+            {walletBalance < 0 && (
+              <span className="rounded-full bg-red-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-red-200">
+                Tagihan Komisi Tunai
+              </span>
+            )}
           </div>
-          <p className="mt-2 text-3xl font-black">
-            {formatRupiah(walletBalance)}
+          <p
+            className={`mt-2 text-3xl font-black ${
+              walletBalance < 0 ? "text-red-300" : "text-white"
+            }`}
+          >
+            {walletBalance < 0
+              ? `-${formatRupiah(Math.abs(walletBalance))}`
+              : formatRupiah(walletBalance)}
           </p>
           <p className="mt-1 text-xs text-slate-300">
-            Bertambah otomatis saat pesanan mahasiswa dibayar via saldo atau dikonfirmasi lunas.
+            {walletBalance < 0
+              ? "Saldo minus berasal dari potongan biaya layanan pesanan tunai dan akan terpotong otomatis oleh pesanan Kantin-Pay / QRIS berikutnya."
+              : "Bertambah otomatis dari pesanan Kantin-Pay / QRIS lunas, dan terpotong otomatis untuk biaya layanan pesanan tunai."}
           </p>
         </div>
 

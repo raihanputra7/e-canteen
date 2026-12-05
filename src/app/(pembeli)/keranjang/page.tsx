@@ -5,7 +5,7 @@ import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
-import { calculateItemPricing, calculateOrderTotals } from "@/lib/pricing";
+import { calculateOrderTotals } from "@/lib/pricing";
 import { useCartStore } from "@/stores/cart";
 import { NavyHeader } from "@/components/ui/header";
 import { BottomNav } from "@/components/ui/bottom-nav";
@@ -57,77 +57,81 @@ export default function KeranjangPage() {
             <p className="text-xs font-bold text-[#64748B]">{tenantName}</p>
 
             <div className="flex flex-col gap-3">
-              {items.map((item) => {
-                const p = calculateItemPricing(
-                  item.basePrice,
-                  item.quantity,
-                  markupPercent,
-                  roundingUnit,
-                );
-                return (
-                  <div
-                    key={item.menuId}
-                    className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-bold text-[#0F172A]">
-                          {item.name}
-                        </h3>
-                        <p className="text-xs font-semibold text-[#64748B]">
-                          {formatRupiah(p.unitBuyerPrice)} / porsi
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.menuId, -1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#002F63] text-[#002F63]"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="w-5 text-center text-sm font-extrabold">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(item.menuId, 1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#002F63] text-[#002F63]"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Hapus ${item.name}`}
-                          onClick={() => removeItem(item.menuId)}
-                          className="ml-1 text-slate-400 hover:text-[#DC2626]"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
+              {items.map((item) => (
+                <div
+                  key={item.menuId}
+                  className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-bold text-[#0F172A]">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs font-semibold text-[#64748B]">
+                        {formatRupiah(item.basePrice)} / porsi
+                      </p>
                     </div>
 
-                    <input
-                      type="text"
-                      value={item.note}
-                      onChange={(e) => updateNote(item.menuId, e.target.value)}
-                      placeholder="Catatan khusus (mis. pedas sedang)"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#002F63] focus:bg-white focus:outline-none"
-                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.menuId, -1)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#002F63] text-[#002F63]"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-5 text-center text-sm font-extrabold">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.menuId, 1)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#002F63] text-[#002F63]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Hapus ${item.name}`}
+                        onClick={() => removeItem(item.menuId)}
+                        className="ml-1 text-slate-400 hover:text-[#DC2626]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                );
-              })}
+
+                  <input
+                    type="text"
+                    value={item.note}
+                    onChange={(e) => updateNote(item.menuId, e.target.value)}
+                    placeholder="Catatan khusus (mis. pedas sedang)"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#002F63] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="mt-auto flex flex-col gap-3 border-t border-slate-200 pt-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold text-[#334155]">
-                  Subtotal ({totalPortions} porsi)
-                </span>
-                <span className="text-base font-extrabold text-[#002F63]">
-                  {formatRupiah(totals.totalAmount)}
-                </span>
+              <div className="flex flex-col gap-1.5 text-xs">
+                <div className="flex items-center justify-between text-[#334155]">
+                  <span>Subtotal Menu ({totalPortions} porsi)</span>
+                  <span className="font-semibold">
+                    {formatRupiah(totals.subtotalBaseAmount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#334155]">
+                  <span>Biaya Layanan Platform ({markupPercent}%)</span>
+                  <span className="font-semibold">
+                    {formatRupiah(totals.markupAmount)}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between border-t border-slate-200 pt-2 text-sm">
+                  <span className="font-bold text-[#0F172A]">Estimasi Total</span>
+                  <span className="text-base font-extrabold text-[#002F63]">
+                    {formatRupiah(totals.totalAmount)}
+                  </span>
+                </div>
               </div>
               <Link href="/checkout" className="block">
                 <Button variant="primary" fullWidth>

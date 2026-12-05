@@ -62,8 +62,10 @@ Jalankan secara berurutan di Supabase SQL Editor (atau `supabase db push`):
 7. `supabase/migrations/202612050007_fix_tenants_rls_and_storage.sql`
 8. `supabase/migrations/202612050008_delivery_proof_photo.sql`
 9. `supabase/migrations/202612050009_kantin_pay_wallet_qris.sql`
-10. `supabase/seed.sql`
-11. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
+10. `supabase/migrations/202612050010_user_wallet_withdrawals.sql`
+11. `supabase/migrations/202612050011_platform_wallet_and_cash_commission.sql`
+12. `supabase/seed.sql`
+13. (Opsional) Uji RLS dengan menjalankan `tests/sql/rls_tests.sql`.
 
 ### Membuat Akun Admin Pertama
 **Cara 1 — Skrip Otomatis (`scripts/create-admin.ts`, disarankan):**
@@ -106,6 +108,8 @@ npm run test:e2e   # Menjalankan uji E2E Playwright
    - `202612050007_fix_tenants_rls_and_storage.sql`
    - `202612050008_delivery_proof_photo.sql`
    - `202612050009_kantin_pay_wallet_qris.sql`
+   - `202612050010_user_wallet_withdrawals.sql`
+   - `202612050011_platform_wallet_and_cash_commission.sql`
    - `seed.sql`
 2. Pastikan akun admin pertama sudah dibuat menggunakan `npm run create-admin` atau dipromosikan menjadi `role = 'admin'`.
 

@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
-import { calculateItemPricing } from "@/lib/pricing";
 import { useCartStore } from "@/stores/cart";
 import { NavyHeader } from "@/components/ui/header";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -32,8 +31,6 @@ const CATEGORIES = [
 export function StanMenuClient({
   tenant,
   initialMenus,
-  markupPercent,
-  roundingUnit,
 }: {
   tenant: {
     id: string;
@@ -127,11 +124,8 @@ export function StanMenuClient({
       ? items
       : [];
   const totalQty = cartForThisTenant.reduce((s, i) => s + i.quantity, 0);
-  const totalBuyer = cartForThisTenant.reduce(
-    (s, i) =>
-      s +
-      calculateItemPricing(i.basePrice, i.quantity, markupPercent, roundingUnit)
-        .subtotalBuyer,
+  const totalBase = cartForThisTenant.reduce(
+    (s, i) => s + i.basePrice * i.quantity,
     0,
   );
 
@@ -193,12 +187,6 @@ export function StanMenuClient({
         {/* Menu List */}
         <div className="flex flex-col gap-3">
           {filteredMenus.map((menu) => {
-            const pricing = calculateItemPricing(
-              Number(menu.price),
-              1,
-              markupPercent,
-              roundingUnit,
-            );
             const inCart = cartForThisTenant.find((i) => i.menuId === menu.id);
             const disabled = !tenant.isOpen || !menu.is_available;
 
@@ -228,7 +216,7 @@ export function StanMenuClient({
                     {menu.name}
                   </h3>
                   <p className="text-xs font-bold text-[#002F63]">
-                    {formatRupiah(pricing.unitBuyerPrice)}
+                    {formatRupiah(Number(menu.price))}
                   </p>
                   {menu.description && (
                     <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
@@ -289,7 +277,7 @@ export function StanMenuClient({
             className="flex items-center justify-between rounded-2xl bg-[#F59E0B] px-5 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-lg"
           >
             <span>{totalQty} item</span>
-            <span>Lihat Keranjang · {formatRupiah(totalBuyer)}</span>
+            <span>Lihat Keranjang · {formatRupiah(totalBase)}</span>
           </Link>
         </div>
       )}

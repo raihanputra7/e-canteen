@@ -32,6 +32,9 @@ interface OrderDetail {
   courier_id: string | null;
   delivery_status: DeliveryStatus | null;
   delivery_proof_path: string | null;
+  subtotal_base_amount: number;
+  markup_percent: number;
+  markup_amount: number;
   total_amount: number;
   order_status: OrderStatus;
   payment_method: "qris" | "cash" | "wallet";
@@ -42,6 +45,7 @@ interface OrderDetail {
     id: string;
     menu_name: string;
     quantity: number;
+    subtotal: number;
     subtotal_buyer: number;
     item_note: string | null;
   }>;
@@ -88,7 +92,7 @@ export default function PesananDetailPage() {
         supabase
           .from("orders")
           .select(
-            "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, delivery_proof_path, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
+            "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, delivery_proof_path, subtotal_base_amount, markup_percent, markup_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal, subtotal_buyer, item_note)",
           )
           .eq("id", orderId)
           .single(),
@@ -495,10 +499,30 @@ export default function PesananDetailPage() {
                   )}
                 </div>
                 <span className="font-semibold">
-                  {formatRupiah(Number(it.subtotal_buyer))}
+                  {formatRupiah(Number(it.subtotal))}
                 </span>
               </div>
             ))}
+            <div className="mt-1.5 flex justify-between border-t border-slate-100 pt-2 text-[#334155]">
+              <span>Subtotal Menu</span>
+              <span className="font-semibold">
+                {formatRupiah(Number(order.subtotal_base_amount))}
+              </span>
+            </div>
+            <div className="flex justify-between text-[#334155]">
+              <span>Biaya Layanan Platform ({Number(order.markup_percent)}%)</span>
+              <span className="font-semibold">
+                {formatRupiah(Number(order.markup_amount))}
+              </span>
+            </div>
+            {Number(order.delivery_fee) > 0 && (
+              <div className="flex justify-between text-[#0F172A]">
+                <span>Ongkir Kurir Mahasiswa</span>
+                <span className="font-semibold">
+                  {formatRupiah(Number(order.delivery_fee))}
+                </span>
+              </div>
+            )}
             <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-[#002F63]">
               <span>Total</span>
               <span>{formatRupiah(Number(order.total_amount))}</span>
