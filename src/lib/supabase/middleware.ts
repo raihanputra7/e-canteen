@@ -16,6 +16,7 @@ const BUYER_PREFIXES = [
   "/checkout",
   "/pesanan",
   "/profil",
+  "/kurir",
   "/lengkapi-profil",
 ];
 const TENANT_PREFIXES = ["/papan", "/menu", "/kios", "/iklan", "/rekap"];

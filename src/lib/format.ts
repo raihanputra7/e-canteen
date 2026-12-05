@@ -43,6 +43,19 @@ export type PaymentStatus =
   | "paid"
   | "rejected";
 
+export type DeliveryStatus =
+  | "waiting_courier"
+  | "picked_up"
+  | "delivering"
+  | "delivered";
+
+export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
+  waiting_courier: "Menunggu Kurir",
+  picked_up: "Diambil Kurir",
+  delivering: "Dalam Pengantaran",
+  delivered: "Sudah Diterima",
+};
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending: "Menunggu Konfirmasi",
   processing: "Sedang Disiapkan",

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   BarChart3,
+  Bike,
   Grid,
   LogOut,
   Megaphone,
@@ -20,6 +21,7 @@ const ADMIN_NAV = [
   { href: "/admin", label: "Dashboard", icon: BarChart3, exact: true },
   { href: "/admin/tenant", label: "Kelola Tenant", icon: Store },
   { href: "/admin/stan", label: "Pemetaan Stan", icon: Grid },
+  { href: "/admin/kurir", label: "Validasi Kurir", icon: Bike },
   { href: "/admin/iklan", label: "Tenant Ads", icon: Megaphone },
   { href: "/admin/moderasi", label: "Moderasi", icon: ShieldCheck },
 ];

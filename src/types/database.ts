@@ -61,8 +61,12 @@ export interface Order {
   order_code: string;
   buyer_id: string;
   tenant_id: string;
-  order_type: "dine_in" | "takeaway";
+  order_type: "dine_in" | "takeaway" | "delivery";
   table_number: string | null;
+  delivery_location: string | null;
+  delivery_fee: number;
+  courier_id: string | null;
+  delivery_status: "waiting_courier" | "picked_up" | "delivering" | "delivered" | null;
   subtotal_base_amount: number;
   markup_percent: number;
   markup_amount: number;
@@ -74,6 +78,42 @@ export interface Order {
   notes: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type CourierStatus = "pending" | "approved" | "rejected";
+
+export interface Courier {
+  id: string;
+  user_id: string;
+  nim: string;
+  kelas: string;
+  prodi: string;
+  ktm_path: string;
+  status: CourierStatus;
+  rejection_reason: string | null;
+  is_available: boolean;
+  verified_by: string | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CourierRating {
+  courier_id: string;
+  average_rating: number;
+  review_count: number;
+  completed_deliveries: number;
+}
+
+export interface CourierReview {
+  id: string;
+  order_id: string;
+  buyer_id: string;
+  courier_id: string;
+  rating: number;
+  tags: string[];
+  comment: string | null;
+  created_at: string;
 }
 
 export interface OrderItem {

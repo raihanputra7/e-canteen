@@ -53,8 +53,9 @@ export const profileSchema = z.object({
 
 export const checkoutSchema = z.object({
   tenantId: z.string().uuid(),
-  orderType: z.enum(["dine_in", "takeaway"]),
+  orderType: z.enum(["dine_in", "takeaway", "delivery"]),
   tableNumber: z.string().trim().max(20).optional(),
+  deliveryLocation: z.string().trim().max(120).optional(),
   paymentMethod: z.enum(["qris", "cash"]),
   notes: z.string().trim().max(250).optional(),
   items: z
@@ -66,6 +67,20 @@ export const checkoutSchema = z.object({
       }),
     )
     .min(1, "Keranjang tidak boleh kosong"),
+});
+
+export const courierApplicationSchema = z.object({
+  nim: z.string().trim().min(5, "NIM minimal 5 karakter").max(30, "NIM terlalu panjang"),
+  kelas: z.string().trim().min(2, "Kelas wajib diisi").max(30, "Kelas terlalu panjang"),
+  prodi: z.string().trim().min(3, "Program studi wajib diisi").max(60, "Prodi terlalu panjang"),
+});
+
+export const courierReviewSchema = z.object({
+  orderId: z.string().uuid(),
+  courierId: z.string().uuid(),
+  rating: z.number().int().min(1).max(5),
+  tags: z.array(z.string()).default([]),
+  comment: z.string().max(200, "Komentar maksimal 200 karakter").optional(),
 });
 
 export const menuSchema = z.object({

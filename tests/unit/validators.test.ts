@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  courierApplicationSchema,
+  courierReviewSchema,
   platformSettingsSchema,
   profileSchema,
   registerSchema,
@@ -97,6 +99,41 @@ describe("Zod validators", () => {
         tenantId: "22222222-2222-2222-2222-222222222222",
         rating: 5,
         comment: "a".repeat(201),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates courierApplicationSchema and courierReviewSchema", () => {
+    expect(
+      courierApplicationSchema.safeParse({
+        nim: "241011400215",
+        kelas: "05TPLP001",
+        prodi: "Teknik Informatika",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      courierApplicationSchema.safeParse({
+        nim: "123",
+        kelas: "",
+        prodi: "TI",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      courierReviewSchema.safeParse({
+        orderId: "11111111-1111-1111-1111-111111111111",
+        courierId: "33333333-3333-3333-3333-333333333333",
+        rating: 5,
+        tags: ["Cepat sampai"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      courierReviewSchema.safeParse({
+        orderId: "11111111-1111-1111-1111-111111111111",
+        courierId: "33333333-3333-3333-3333-333333333333",
+        rating: 6,
       }).success,
     ).toBe(false);
   });

@@ -20,8 +20,9 @@ import { toastNetworkError } from "@/lib/toast";
 interface BoardOrder {
   id: string;
   order_code: string;
-  order_type: "dine_in" | "takeaway";
+  order_type: "dine_in" | "takeaway" | "delivery";
   table_number: string | null;
+  delivery_location: string | null;
   subtotal_base_amount: number;
   total_amount: number;
   order_status: OrderStatus;
@@ -84,7 +85,7 @@ export default function PapanPenjualPage() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id, order_code, order_type, table_number, subtotal_base_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, created_at, order_items(id, menu_name, quantity, item_note)",
+          "id, order_code, order_type, table_number, delivery_location, subtotal_base_amount, total_amount, order_status, payment_method, payment_status, payment_proof_path, created_at, order_items(id, menu_name, quantity, item_note)",
         )
         .eq("tenant_id", tid)
         .in("order_status", ["pending", "processing", "ready"])
@@ -316,12 +317,20 @@ export default function PapanPenjualPage() {
                           <span className="ml-2 text-[11px] font-semibold text-[#64748B]">
                             {order.order_type === "dine_in"
                               ? "Dine-in"
-                              : "Takeaway"}{" "}
+                              : order.order_type === "delivery"
+                                ? "Antar Kurir"
+                                : "Takeaway"}{" "}
                             · {formatTimeJakarta(order.created_at)}
                           </span>
                         </div>
                         <PaymentStatusBadge status={order.payment_status} />
                       </div>
+
+                      {order.order_type === "delivery" && order.delivery_location && (
+                        <p className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
+                          Antar ke: {order.delivery_location}
+                        </p>
+                      )}
 
                       <ul className="space-y-1 text-xs text-[#334155]">
                         {(order.order_items ?? []).map((it) => (

@@ -18,8 +18,11 @@ export default function CheckoutPage() {
   const { showLoading, hideLoading } = useLoadingOverlay();
   const { items, tenantId, clearCart } = useCartStore();
 
-  const [orderType, setOrderType] = useState<"dine_in" | "takeaway">("dine_in");
+  const [orderType, setOrderType] = useState<"dine_in" | "takeaway" | "delivery">(
+    "dine_in",
+  );
   const [tableNumber, setTableNumber] = useState("");
+  const [deliveryLocation, setDeliveryLocation] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"qris" | "cash">("qris");
   const [markupPercent, setMarkupPercent] = useState(5);
   const [roundingUnit, setRoundingUnit] = useState(100);
@@ -46,9 +49,17 @@ export default function CheckoutPage() {
   }, []);
 
   const totals = calculateOrderTotals(items, markupPercent, roundingUnit);
+  const deliveryFee = orderType === "delivery" ? 3000 : 0;
+  const grandTotal = totals.totalAmount + deliveryFee;
 
   const handlePlaceOrder = async () => {
     if (!tenantId || items.length === 0) return;
+    if (orderType === "delivery" && !deliveryLocation.trim()) {
+      const msg = "Lokasi pengantaran wajib diisi untuk Antar Kurir.";
+      setErrorMsg(msg);
+      toast.error(msg);
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
     showLoading("Menyiapkan pesananmu", "Sebentar ya, mienya lagi diseduh");
@@ -66,6 +77,8 @@ export default function CheckoutPage() {
         p_table_number: orderType === "dine_in" && tableNumber ? tableNumber : null,
         p_payment_method: paymentMethod,
         p_notes: null,
+        p_delivery_location:
+          orderType === "delivery" ? deliveryLocation.trim() : null,
       });
 
       if (error) {
@@ -114,30 +127,42 @@ export default function CheckoutPage() {
       <main className="flex flex-1 flex-col gap-4 px-4 py-4">
         <div>
           <p className="mb-2 text-xs font-bold text-[#0F172A]">Tipe pesanan</p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setOrderType("dine_in")}
-              className={`rounded-2xl border p-3.5 text-left ${
+              className={`rounded-2xl border p-3 text-left ${
                 orderType === "dine_in"
                   ? "border-2 border-[#002F63] bg-blue-50/70"
                   : "border-slate-200 bg-white"
               }`}
             >
-              <p className="text-sm font-bold text-[#002F63]">● Dine-in</p>
-              <p className="text-xs text-[#64748B]">Makan di tempat</p>
+              <p className="text-xs font-bold text-[#002F63]">Dine-in</p>
+              <p className="text-[11px] text-[#64748B]">Di tempat</p>
             </button>
             <button
               type="button"
               onClick={() => setOrderType("takeaway")}
-              className={`rounded-2xl border p-3.5 text-left ${
+              className={`rounded-2xl border p-3 text-left ${
                 orderType === "takeaway"
                   ? "border-2 border-[#002F63] bg-blue-50/70"
                   : "border-slate-200 bg-white"
               }`}
             >
-              <p className="text-sm font-bold text-[#0F172A]">○ Takeaway</p>
-              <p className="text-xs text-[#64748B]">Bungkus</p>
+              <p className="text-xs font-bold text-[#0F172A]">Takeaway</p>
+              <p className="text-[11px] text-[#64748B]">Bungkus</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrderType("delivery")}
+              className={`rounded-2xl border p-3 text-left ${
+                orderType === "delivery"
+                  ? "border-2 border-[#002F63] bg-blue-50/70"
+                  : "border-slate-200 bg-white"
+              }`}
+            >
+              <p className="text-xs font-bold text-[#002F63]">Antar Kurir</p>
+              <p className="text-[11px] text-[#16A34A] font-semibold">+Rp3.000</p>
             </button>
           </div>
         </div>
@@ -148,6 +173,16 @@ export default function CheckoutPage() {
             placeholder="Contoh: Meja 12"
             value={tableNumber}
             onChange={(e) => setTableNumber(e.target.value)}
+          />
+        )}
+
+        {orderType === "delivery" && (
+          <Input
+            label="Lokasi pengantaran (Gedung / Lantai / Ruang)"
+            placeholder="Contoh: Gedung A Lt. 3 Ruang 304"
+            value={deliveryLocation}
+            onChange={(e) => setDeliveryLocation(e.target.value)}
+            required
           />
         )}
 
@@ -206,9 +241,15 @@ export default function CheckoutPage() {
                 </div>
               );
             })}
+            {deliveryFee > 0 && (
+              <div className="flex justify-between text-[#0F172A]">
+                <span>Ongkir Kurir Mahasiswa</span>
+                <span className="font-semibold">{formatRupiah(deliveryFee)}</span>
+              </div>
+            )}
             <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-[#002F63]">
               <span>Total</span>
-              <span>{formatRupiah(totals.totalAmount)}</span>
+              <span>{formatRupiah(grandTotal)}</span>
             </div>
           </div>
         </div>

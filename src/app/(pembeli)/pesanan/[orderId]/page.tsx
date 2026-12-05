@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Bell, Check, Upload, XCircle } from "lucide-react";
+import { Bell, Bike, Check, MapPin, Star, Upload, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
+  DELIVERY_STATUS_LABEL,
   formatRupiah,
+  type DeliveryStatus,
   type OrderStatus,
   type PaymentStatus,
 } from "@/lib/format";
@@ -22,8 +24,12 @@ interface OrderDetail {
   id: string;
   order_code: string;
   tenant_id: string;
-  order_type: "dine_in" | "takeaway";
+  order_type: "dine_in" | "takeaway" | "delivery";
   table_number: string | null;
+  delivery_location: string | null;
+  delivery_fee: number;
+  courier_id: string | null;
+  delivery_status: DeliveryStatus | null;
   total_amount: number;
   order_status: OrderStatus;
   payment_method: "qris" | "cash";
@@ -65,6 +71,11 @@ export default function PesananDetailPage() {
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [courierInfo, setCourierInfo] = useState<{
+    name: string;
+    avgRating: number;
+    reviewCount: number;
+  } | null>(null);
 
   const loadOrder = useCallback(async () => {
     try {
@@ -73,7 +84,7 @@ export default function PesananDetailPage() {
         supabase
           .from("orders")
           .select(
-            "id, order_code, tenant_id, order_type, table_number, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
+            "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
           )
           .eq("id", orderId)
           .single(),
@@ -86,7 +97,31 @@ export default function PesananDetailPage() {
       if (error) {
         toastNetworkError("Gagal memuat detail pesanan.", loadOrder);
       }
-      if (ord) setOrder(ord as OrderDetail);
+      if (ord) {
+        const typedOrd = ord as OrderDetail;
+        setOrder(typedOrd);
+        if (typedOrd.courier_id) {
+          const [{ data: cProf }, { data: cRat }] = await Promise.all([
+            supabase
+              .from("profiles")
+              .select("full_name")
+              .eq("id", typedOrd.courier_id)
+              .maybeSingle(),
+            supabase
+              .from("courier_ratings")
+              .select("average_rating, review_count")
+              .eq("courier_id", typedOrd.courier_id)
+              .maybeSingle(),
+          ]);
+          setCourierInfo({
+            name: cProf?.full_name || "Kurir Mahasiswa",
+            avgRating: Number(cRat?.average_rating ?? 0),
+            reviewCount: Number(cRat?.review_count ?? 0),
+          });
+        } else {
+          setCourierInfo(null);
+        }
+      }
       if (settings) {
         setKantinPayName(settings.kantin_pay_name);
         setQrisUrl(settings.kantin_pay_qris_url);
@@ -281,13 +316,56 @@ export default function PesananDetailPage() {
             {tenantName} ·{" "}
             {order.order_type === "dine_in"
               ? `Dine-in${order.table_number ? ` (${order.table_number})` : ""}`
-              : "Takeaway"}
+              : order.order_type === "delivery"
+                ? "Antar Kurir"
+                : "Takeaway"}
           </p>
           <div className="mt-3 flex justify-center gap-2">
             <OrderStatusBadge status={order.order_status} />
             <PaymentStatusBadge status={order.payment_status} />
           </div>
         </div>
+
+        {/* Courier Delivery Status Card */}
+        {order.order_type === "delivery" && (
+          <div className="rounded-2xl border border-blue-200 bg-white p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#002F63]">
+                <Bike className="h-4 w-4 text-[#F59E0B]" />
+                <span>Pengantaran Kurir Mahasiswa</span>
+              </div>
+              {order.delivery_status && (
+                <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-[#002F63]">
+                  {DELIVERY_STATUS_LABEL[order.delivery_status]}
+                </span>
+              )}
+            </div>
+            <div className="mt-2 flex items-start gap-1.5 text-xs text-[#334155]">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
+              <span>{order.delivery_location || "Area Kampus Viktor"}</span>
+            </div>
+            {courierInfo ? (
+              <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                <span className="font-bold text-[#0F172A]">
+                  Kurir: {courierInfo.name}
+                </span>
+                <span className="inline-flex items-center gap-1 font-bold text-[#F59E0B]">
+                  <Star className="h-3.5 w-3.5 fill-current" />
+                  <span className="text-[#0F172A]">
+                    {courierInfo.avgRating.toFixed(1)}
+                  </span>
+                  <span className="text-[#64748B]">
+                    ({courierInfo.reviewCount})
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] text-[#64748B]">
+                Menunggu kurir mahasiswa mengambil pesanan Anda...
+              </p>
+            )}
+          </div>
+        )}
 
         {/* 4-Stage Stepper */}
         {order.order_status !== "cancelled" && (
