@@ -67,6 +67,7 @@ export interface Order {
   delivery_fee: number;
   courier_id: string | null;
   delivery_status: "waiting_courier" | "picked_up" | "delivering" | "delivered" | null;
+  delivery_proof_path: string | null;
   subtotal_base_amount: number;
   markup_percent: number;
   markup_amount: number;

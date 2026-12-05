@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bike, CheckCircle2, MapPin, Package, Star } from "lucide-react";
+import { Bike, Camera, CheckCircle2, MapPin, Package, Star } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -15,7 +15,7 @@ import {
 import { NavyHeader } from "@/components/ui/header";
 import { OrderStatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeliveryProofModal } from "@/components/pembeli/delivery-proof-modal";
 import { OrderListSkeleton } from "@/components/ui/skeleton";
 import { toastNetworkError } from "@/lib/toast";
 import type { CourierRating } from "@/types/database";
@@ -183,7 +183,7 @@ export default function PapanKurirPage() {
 
   const handleUpdateDelivery = async (
     orderId: string,
-    nextStatus: "picked_up" | "delivering" | "delivered",
+    nextStatus: "picked_up" | "delivering",
   ) => {
     setActionOrderId(orderId);
     try {
@@ -196,7 +196,6 @@ export default function PapanKurirPage() {
         toast.error(error.message);
       } else {
         toast.success(`Status pengantaran: ${DELIVERY_STATUS_LABEL[nextStatus]}`);
-        setFinishTarget(null);
         loadCourierData();
       }
     } catch {
@@ -394,7 +393,8 @@ export default function PapanKurirPage() {
                       loading={busy}
                       onClick={() => setFinishTarget(o)}
                     >
-                      Tandai Sudah Diterima
+                      <Camera className="h-4 w-4" />
+                      Foto Bukti & Selesaikan
                     </Button>
                   )}
                 </div>
@@ -404,21 +404,15 @@ export default function PapanKurirPage() {
         )}
       </main>
 
-      <ConfirmDialog
+      <DeliveryProofModal
         open={Boolean(finishTarget)}
-        title="Selesaikan pengantaran?"
-        description={
-          finishTarget
-            ? `Pastikan pesanan ${finishTarget.order_code} sudah diterima langsung oleh pembeli.`
-            : ""
-        }
-        confirmLabel="Ya, Sudah Diterima"
-        variant="primary"
-        loading={Boolean(finishTarget && actionOrderId === finishTarget.id)}
-        onConfirm={() => {
-          if (finishTarget) handleUpdateDelivery(finishTarget.id, "delivered");
+        orderId={finishTarget?.id ?? null}
+        orderCode={finishTarget?.order_code ?? null}
+        onClose={() => setFinishTarget(null)}
+        onCompleted={() => {
+          setFinishTarget(null);
+          loadCourierData();
         }}
-        onCancel={() => setFinishTarget(null)}
       />
     </div>
   );

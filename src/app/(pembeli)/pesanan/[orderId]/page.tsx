@@ -30,6 +30,7 @@ interface OrderDetail {
   delivery_fee: number;
   courier_id: string | null;
   delivery_status: DeliveryStatus | null;
+  delivery_proof_path: string | null;
   total_amount: number;
   order_status: OrderStatus;
   payment_method: "qris" | "cash";
@@ -76,6 +77,7 @@ export default function PesananDetailPage() {
     avgRating: number;
     reviewCount: number;
   } | null>(null);
+  const [deliveryProofUrl, setDeliveryProofUrl] = useState<string | null>(null);
 
   const loadOrder = useCallback(async () => {
     try {
@@ -84,7 +86,7 @@ export default function PesananDetailPage() {
         supabase
           .from("orders")
           .select(
-            "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
+            "id, order_code, tenant_id, order_type, table_number, delivery_location, delivery_fee, courier_id, delivery_status, delivery_proof_path, total_amount, order_status, payment_method, payment_status, payment_proof_path, tenants(name), order_items(id, menu_name, quantity, subtotal_buyer, item_note)",
           )
           .eq("id", orderId)
           .single(),
@@ -120,6 +122,14 @@ export default function PesananDetailPage() {
           });
         } else {
           setCourierInfo(null);
+        }
+        if (typedOrd.delivery_proof_path) {
+          const { data: signed } = await supabase.storage
+            .from("delivery-proofs")
+            .createSignedUrl(typedOrd.delivery_proof_path, 300);
+          setDeliveryProofUrl(signed?.signedUrl ?? null);
+        } else {
+          setDeliveryProofUrl(null);
         }
       }
       if (settings) {
@@ -363,6 +373,19 @@ export default function PesananDetailPage() {
               <p className="mt-2 text-[11px] text-[#64748B]">
                 Menunggu kurir mahasiswa mengambil pesanan Anda...
               </p>
+            )}
+            {deliveryProofUrl && (
+              <div className="mt-3 border-t border-slate-100 pt-2.5">
+                <p className="mb-1.5 text-[11px] font-bold text-[#334155]">
+                  Bukti Foto Pengantaran
+                </p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={deliveryProofUrl}
+                  alt="Bukti pengantaran kurir"
+                  className="max-h-48 w-full rounded-xl border object-cover"
+                />
+              </div>
             )}
           </div>
         )}
