@@ -1,17 +1,61 @@
 "use client";
 
 import { Download, Share, Smartphone, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
+import {
+  getLastHeaderState,
+  setLastHeaderState,
+} from "@/lib/header-transition";
 import { Button } from "@/components/ui/button";
 import { NavButton } from "@/components/ui/nav-button";
 import { BackdropDecor, HeaderDecor } from "@/components/FoodDecor";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function LandingPage() {
   const { canInstall, isIos, shouldShowInstallCard, promptInstall } =
     useInstallPrompt();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+
+    const prev = getLastHeaderState();
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let anim: Animation | undefined;
+    if (
+      !reduced &&
+      typeof el.animate === "function" &&
+      (prev?.variant === "auth" ||
+        prev?.variant === "beranda" ||
+        prev?.variant === "default")
+    ) {
+      anim = el.animate(
+        [
+          { transform: "translateY(-36px)", opacity: 0.92 },
+          { transform: "translateY(0)", opacity: 1 },
+        ],
+        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    }
+
+    setLastHeaderState("hero", el.offsetHeight);
+
+    return () => {
+      anim?.cancel();
+      if (heroRef.current) {
+        setLastHeaderState("hero", heroRef.current.offsetHeight);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!showInstallGuide) return;
@@ -38,7 +82,10 @@ export default function LandingPage() {
       <BackdropDecor />
 
       {/* Hero Navy Header */}
-      <section className="relative shrink-0 overflow-hidden rounded-b-[clamp(24px,4dvh,36px)] bg-gradient-to-b from-[#00224A] to-[#002F63] px-5 pb-[clamp(1.25rem,3.5dvh,2.5rem)] pt-[calc(env(safe-area-inset-top)+clamp(1rem,4dvh,2.75rem))] text-center text-white shadow-md">
+      <section
+        ref={heroRef}
+        className="relative shrink-0 overflow-hidden rounded-b-[28px] bg-gradient-to-b from-[#00224A] to-[#002F5F] px-5 pb-[clamp(1.25rem,3.5dvh,2.5rem)] pt-[calc(env(safe-area-inset-top)+clamp(1rem,4dvh,2.75rem))] text-center text-white shadow-[0_10px_24px_-12px_rgba(0,47,95,0.55)]"
+      >
         <HeaderDecor />
         <div className="relative z-10">
           <div className="mx-auto mb-[clamp(0.5rem,1.8dvh,1.25rem)] flex h-[clamp(3.75rem,9.5dvh,5.5rem)] w-[clamp(3.75rem,9.5dvh,5.5rem)] items-center justify-center rounded-2xl bg-white shadow-lg">

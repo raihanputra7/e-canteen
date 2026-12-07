@@ -15,13 +15,13 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "E-Canteen",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#003366",
+  themeColor: "#002F5F",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

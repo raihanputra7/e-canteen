@@ -2,16 +2,90 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import {
+  getLastHeaderState,
+  setLastHeaderState,
+  type HeaderVariant,
+} from "@/lib/header-transition";
 
 interface NavyHeaderProps {
   title: string;
   subtitle?: string;
   backHref?: string;
+  variant?: Exclude<HeaderVariant, "hero">;
 }
 
-export function NavyHeader({ title, subtitle, backHref }: NavyHeaderProps) {
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+export function NavyHeader({
+  title,
+  subtitle,
+  backHref,
+  variant = "default",
+}: NavyHeaderProps) {
+  const headerRef = useRef<HTMLElement>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+
+    const prev = getLastHeaderState();
+    const targetHeight = el.offsetHeight;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let anim: Animation | undefined;
+
+    if (!reduced && typeof el.animate === "function") {
+      if (variant === "auth" && prev?.variant === "hero") {
+        const startPad = Math.min(
+          180,
+          Math.max(64, prev.height - targetHeight + 15),
+        );
+        anim = el.animate(
+          [
+            { paddingBottom: `${startPad}px`, transform: "translateY(0)" },
+            { paddingBottom: "15px", transform: "translateY(0)" },
+          ],
+          { duration: 440, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      } else if (variant === "auth" && prev?.variant !== "auth") {
+        anim = el.animate(
+          [{ paddingBottom: "28px" }, { paddingBottom: "15px" }],
+          { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      } else if (
+        variant === "beranda" &&
+        (!prev || prev.variant === "auth" || prev.variant === "hero")
+      ) {
+        anim = el.animate(
+          [
+            { paddingBottom: "8px", transform: "translateY(-10px)" },
+            { paddingBottom: "22px", transform: "translateY(0)" },
+          ],
+          { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
+    }
+
+    setLastHeaderState(variant, targetHeight);
+
+    return () => {
+      anim?.cancel();
+      if (headerRef.current) {
+        setLastHeaderState(variant, headerRef.current.offsetHeight);
+      }
+    };
+  }, [variant]);
+
   return (
-    <header className="sticky top-0 z-30 bg-[#002F63] px-4 py-3.5 text-white shadow-sm">
+    <header
+      ref={headerRef}
+      className={`app-header app-header--${variant} sticky top-0 z-30 will-change-[transform,padding]`}
+    >
       <div className="mx-auto flex max-w-md items-center gap-3">
         {backHref && (
           <Link

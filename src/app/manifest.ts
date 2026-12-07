@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     background_color: "#F8FAFC",
-    theme_color: "#003366",
+    theme_color: "#002F5F",
     orientation: "portrait",
     icons: [
       {
@@ -30,6 +30,11 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
+      },
+      {
+        src: "/icons/icon-512.svg",
+        sizes: "any",
+        type: "image/svg+xml",
       },
     ],
   };

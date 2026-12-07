@@ -100,7 +100,7 @@ export default function DaftarPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
-      <NavyHeader title="Registrasi" backHref="/" />
+      <NavyHeader title="Registrasi" backHref="/" variant="auth" />
       <main className="flex flex-1 flex-col px-5 py-5">
         {/* Role selector: Buyer vs Tenant (never Admin) */}
         <div className="mb-4">

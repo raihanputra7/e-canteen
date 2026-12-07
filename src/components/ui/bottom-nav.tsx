@@ -22,9 +22,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama pembeli"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur"
+      className="floating-nav fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 z-50 w-[calc(100%-28px)] max-w-[calc(28rem-28px)] -translate-x-1/2 p-1.5"
     >
-      <div className="mx-auto grid max-w-md grid-cols-5">
+      <div className="grid grid-cols-5 gap-1">
         {items.map((item) => {
           const active = pathname.startsWith(item.href);
           const Icon = item.icon;
@@ -32,14 +32,16 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition ${
-                active ? "font-bold text-[#002F63]" : "text-[#64748B]"
+              className={`relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-[18px] px-1 py-1.5 text-[10px] transition-colors duration-200 ${
+                active
+                  ? "bg-[#002F5F] font-bold text-white shadow-xs"
+                  : "font-semibold text-[#64748B] hover:bg-slate-100/70 hover:text-[#002F5F]"
               }`}
             >
               <div className="relative">
-                <Icon className="h-5 w-5" />
+                <Icon className="h-[19px] w-[19px]" />
                 {item.badge && item.badge > 0 ? (
-                  <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[10px] font-extrabold text-[#0F172A]">
+                  <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[10px] font-extrabold text-[#0F172A]">
                     {item.badge}
                   </span>
                 ) : null}

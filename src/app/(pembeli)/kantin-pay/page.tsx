@@ -227,7 +227,7 @@ export default function KantinPayPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-24">
+    <div className="pb-floating-nav mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
       <NavyHeader title="Kantin-Pay" />
 
       <main className="flex flex-1 flex-col gap-4 px-4 py-4">

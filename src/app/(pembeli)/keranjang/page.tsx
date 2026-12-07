@@ -37,7 +37,7 @@ export default function KeranjangPage() {
   const totalPortions = items.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-24">
+    <div className="pb-floating-nav mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
       <NavyHeader title="Keranjang" />
 
       <main className="flex flex-1 flex-col gap-3.5 px-4 py-4">

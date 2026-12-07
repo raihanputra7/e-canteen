@@ -129,7 +129,7 @@ export default function PesananPage() {
   });
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-20">
+    <div className="pb-floating-nav mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
       <NavyHeader title="Riwayat Pesanan" />
 
       <main className="flex flex-1 flex-col gap-3.5 px-4 py-4">

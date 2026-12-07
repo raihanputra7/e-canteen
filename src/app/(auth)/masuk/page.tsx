@@ -83,7 +83,7 @@ export default function MasukPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
-      <NavyHeader title="Masuk" backHref="/" />
+      <NavyHeader title="Masuk" backHref="/" variant="auth" />
       <main className="flex flex-1 flex-col px-5 py-6">
         {/* Small logo */}
         <div className="mb-6 flex flex-col items-center gap-2">

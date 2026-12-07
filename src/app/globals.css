@@ -327,6 +327,41 @@ body {
   color: #ffffff;
 }
 
+/* ==========================================================
+   APP HEADER & FLOATING GLASSMORPHIC BOTTOM NAV
+   ========================================================== */
+.app-header {
+  background: #002F5F;
+  color: #ffffff;
+  border-radius: 0 0 28px 28px;
+  box-shadow: 0 10px 24px -12px rgba(0, 47, 95, 0.55);
+}
+
+.app-header--default {
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 18px;
+}
+
+.app-header--auth {
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px 15px;
+}
+
+.app-header--beranda {
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 22px;
+}
+
+.floating-nav {
+  background: rgba(255, 255, 255, 0.76);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 26px;
+  box-shadow: 0 12px 32px -8px rgba(0, 47, 95, 0.28);
+}
+
+.pb-floating-nav {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
