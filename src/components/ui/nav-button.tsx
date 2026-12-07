@@ -12,6 +12,7 @@ interface NavButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   loadingText?: string;
   overlayText?: string;
   overlaySubtext?: string;
+  showOverlay?: boolean;
 }
 
 export function NavButton({
@@ -21,6 +22,7 @@ export function NavButton({
   loadingText,
   overlayText = "Membuka halaman",
   overlaySubtext = "Sebentar ya, mienya lagi diseduh",
+  showOverlay = true,
   className = "",
   children,
   onClick,
@@ -45,7 +47,9 @@ export function NavButton({
     onClick?.(e);
     if (e.defaultPrevented) return;
     setPending(true);
-    showLoading(overlayText, overlaySubtext);
+    if (showOverlay) {
+      showLoading(overlayText, overlaySubtext);
+    }
     router.push(href);
   };
 

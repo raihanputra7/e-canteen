@@ -74,13 +74,17 @@ export function BerandaClient({
   tenants,
   ads,
   walletBalance = 0,
+  userName = null,
 }: {
   tenants: TenantItem[];
   ads: AdItem[];
   walletBalance?: number;
+  userName?: string | null;
 }) {
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState<"all" | "open">("all");
+  const firstName = userName?.trim().split(/\s+/)[0];
+  const greeting = firstName ? `Halo, ${firstName}` : "Selamat datang";
 
   const featuredIds = useMemo(
     () =>
@@ -110,13 +114,17 @@ export function BerandaClient({
 
   return (
     <div className="pb-floating-nav mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
-      <NavyHeader title="E-Canteen Viktor" variant="beranda" />
+      <NavyHeader
+        title="E-Canteen Viktor"
+        variant="beranda"
+        greeting={greeting}
+      />
 
-      <main className="flex flex-1 flex-col gap-4 px-4 py-4">
-        {/* Compact Kantin-Pay Wallet Widget */}
+      <main className="flex flex-1 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top,0px)+92px)] pb-4">
+        {/* Compact Kantin-Pay Wallet Widget overlapping bottom of Home Header */}
         <Link
           href="/kantin-pay"
-          className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#00224A] to-[#002F63] px-4 py-3 text-white shadow-sm transition hover:opacity-95"
+          className="home-balance-enter relative z-[35] flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#00224A] to-[#002F63] px-4 py-3 text-white shadow-[0_12px_28px_-10px_rgba(0,47,95,0.42)] ring-4 ring-[#F8FAFC] transition hover:opacity-95"
         >
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-[#0F172A]">

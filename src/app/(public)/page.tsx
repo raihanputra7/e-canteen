@@ -1,61 +1,17 @@
 "use client";
 
 import { Download, Share, Smartphone, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
-import {
-  getLastHeaderState,
-  setLastHeaderState,
-} from "@/lib/header-transition";
 import { Button } from "@/components/ui/button";
 import { NavButton } from "@/components/ui/nav-button";
-import { BackdropDecor, HeaderDecor } from "@/components/FoodDecor";
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import { BackdropDecor } from "@/components/FoodDecor";
 
 export default function LandingPage() {
   const { canInstall, isIos, shouldShowInstallCard, promptInstall } =
     useInstallPrompt();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const heroRef = useRef<HTMLElement>(null);
-
-  useIsomorphicLayoutEffect(() => {
-    const el = heroRef.current;
-    if (!el) return;
-
-    const prev = getLastHeaderState();
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let anim: Animation | undefined;
-    if (
-      !reduced &&
-      typeof el.animate === "function" &&
-      (prev?.variant === "auth" ||
-        prev?.variant === "beranda" ||
-        prev?.variant === "default")
-    ) {
-      anim = el.animate(
-        [
-          { transform: "translateY(-36px)", opacity: 0.92 },
-          { transform: "translateY(0)", opacity: 1 },
-        ],
-        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-      );
-    }
-
-    setLastHeaderState("hero", el.offsetHeight);
-
-    return () => {
-      anim?.cancel();
-      if (heroRef.current) {
-        setLastHeaderState("hero", heroRef.current.offsetHeight);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (!showInstallGuide) return;
@@ -81,47 +37,11 @@ export default function LandingPage() {
     <main className="relative mx-auto flex h-dvh w-full max-w-md flex-col justify-between overflow-hidden bg-[#F8FAFC] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <BackdropDecor />
 
-      {/* Hero Navy Header */}
-      <section
-        ref={heroRef}
-        className="relative shrink-0 overflow-hidden rounded-b-[28px] bg-gradient-to-b from-[#00224A] to-[#002F5F] px-5 pb-[clamp(1.25rem,3.5dvh,2.5rem)] pt-[calc(env(safe-area-inset-top)+clamp(1rem,4dvh,2.75rem))] text-center text-white shadow-[0_10px_24px_-12px_rgba(0,47,95,0.55)]"
-      >
-        <HeaderDecor />
-        <div className="relative z-10">
-          <div className="mx-auto mb-[clamp(0.5rem,1.8dvh,1.25rem)] flex h-[clamp(3.75rem,9.5dvh,5.5rem)] w-[clamp(3.75rem,9.5dvh,5.5rem)] items-center justify-center rounded-2xl bg-white shadow-lg">
-            <svg
-              viewBox="0 0 64 64"
-              className="h-[clamp(2.25rem,5.8dvh,3.25rem)] w-[clamp(2.25rem,5.8dvh,3.25rem)]"
-              fill="none"
-            >
-              <path
-                d="M22 14c-2 3 2 5 0 8M32 12c-2 3 2 5 0 8M42 14c-2 3 2 5 0 8"
-                stroke="#F59E0B"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M12 28h40c0 12-8.5 21-20 21S12 40 12 28z"
-                fill="#002F63"
-              />
-              <rect x="23" y="49" width="18" height="4.5" rx="2.2" fill="#002F63" />
-            </svg>
-          </div>
-
-          <h1 className="text-[clamp(1.5rem,3.8dvh,1.875rem)] font-extrabold leading-tight tracking-tight">
-            E-Canteen
-          </h1>
-          <p className="mt-0.5 text-[clamp(0.95rem,2.2dvh,1.125rem)] font-bold text-[#F59E0B]">
-            Unpam Viktor
-          </p>
-          <p className="mx-auto mt-[clamp(0.35rem,1.2dvh,0.75rem)] max-w-xs text-[clamp(0.75rem,1.8dvh,0.875rem)] leading-snug text-slate-200">
-            Pesan makanan tanpa antre di gedung kantin baru Kampus Viktor
-          </p>
-        </div>
-      </section>
+      {/* Hero Header Spacer (rendered by PersistentTopHeader in hero mode) */}
+      <div className="pheader-spacer-hero shrink-0" aria-hidden="true" />
 
       {/* Action Cards */}
-      <section className="relative z-10 flex flex-1 flex-col justify-end gap-[clamp(0.5rem,1.4dvh,0.75rem)] px-5 py-[clamp(0.75rem,2.2dvh,1.5rem)]">
+      <section className="hero-actions-enter relative z-10 flex flex-1 flex-col justify-end gap-[clamp(0.5rem,1.4dvh,0.75rem)] px-5 py-[clamp(0.75rem,2.2dvh,1.5rem)]">
         {shouldShowInstallCard && (
           <>
             <div className="flex items-center gap-3 rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-[clamp(0.625rem,1.6dvh,0.875rem)]">
@@ -169,8 +89,8 @@ export default function LandingPage() {
           href="/masuk"
           variant="secondary"
           fullWidth
+          showOverlay={false}
           loadingText="Membuka halaman masuk..."
-          overlayText="Membuka halaman masuk"
           className="min-h-[clamp(44px,6dvh,48px)] py-2.5"
         >
           Masuk
@@ -180,8 +100,8 @@ export default function LandingPage() {
           href="/daftar"
           variant="outline"
           fullWidth
+          showOverlay={false}
           loadingText="Membuka registrasi..."
-          overlayText="Membuka registrasi"
           className="min-h-[clamp(44px,6dvh,48px)] py-2.5"
         >
           Daftar Akun Baru

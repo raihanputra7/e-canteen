@@ -7,6 +7,7 @@ import { Toaster } from "sonner";
 import { InstallPromptProvider } from "@/hooks/use-install-prompt";
 import { LoadingOverlayProvider } from "@/components/ui/loading-overlay";
 import { NavigationProgress } from "@/components/ui/navigation-progress";
+import { PersistentTopHeaderProvider } from "@/components/ui/persistent-top-header";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -88,7 +89,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           )}
-          {children}
+          <PersistentTopHeaderProvider>{children}</PersistentTopHeaderProvider>
         </LoadingOverlayProvider>
       </InstallPromptProvider>
     </QueryClientProvider>

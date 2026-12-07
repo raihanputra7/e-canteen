@@ -328,25 +328,147 @@ body {
 }
 
 /* ==========================================================
-   APP HEADER & FLOATING GLASSMORPHIC BOTTOM NAV
+   PERSISTENT TOP HEADER & FLOATING GLASSMORPHIC BOTTOM NAV
+   GPU-only transforms & opacity (no layout/height animation)
    ========================================================== */
-.app-header {
-  background: #002F5F;
-  color: #ffffff;
-  border-radius: 0 0 28px 28px;
+.pheader__backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -40px;
+  height: calc(304px + env(safe-area-inset-top, 0px));
+  border-radius: 0 0 32px 32px;
+  background: linear-gradient(180deg, #00224a 0%, #002f5f 100%);
   box-shadow: 0 10px 24px -12px rgba(0, 47, 95, 0.55);
+  overflow: hidden;
+  transition-property: transform;
+  transition-duration: var(--pheader-dur, 480ms);
+  transition-timing-function: var(--pheader-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
-.app-header--default {
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 18px;
+.pheader--animating .pheader__backdrop,
+.pheader--animating .pheader__layer {
+  will-change: transform, opacity;
 }
 
-.app-header--auth {
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px 15px;
+.pheader__backdrop--hero {
+  transform: translate3d(0, 0, 0);
 }
 
-.app-header--beranda {
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 22px;
+.pheader__backdrop--compact {
+  transform: translate3d(0, -196px, 0);
+}
+
+.pheader__backdrop--home-top {
+  transform: translate3d(0, -132px, 0);
+}
+
+.pheader__backdrop--home-scrolled-visible {
+  transform: translate3d(0, -186px, 0);
+}
+
+.pheader__backdrop--home-hidden {
+  transform: translate3d(0, calc(-284px - env(safe-area-inset-top, 0px)), 0);
+}
+
+.pheader__decor {
+  position: absolute;
+  inset: 40px 0 0 0;
+  pointer-events: none;
+}
+
+.pheader__layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  transition-property: transform, opacity;
+  transition-duration: 230ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pheader__layer--active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 90ms;
+}
+
+.pheader__layer--hidden-up {
+  opacity: 0;
+  transform: translate3d(0, -24px, 0);
+  transition-duration: 210ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-delay: 0ms;
+}
+
+.pheader__layer--hidden-down {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-delay: 0ms;
+}
+
+.pheader__layer--hidden-scroll {
+  opacity: 0;
+  transform: translate3d(0, -96px, 0);
+  transition-duration: var(--pheader-dur, 340ms);
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-delay: 0ms;
+}
+
+.pheader-spacer-hero {
+  height: calc(264px + env(safe-area-inset-top, 0px));
+}
+
+.pheader-spacer-compact {
+  height: calc(68px + env(safe-area-inset-top, 0px));
+  flex: none;
+}
+
+@keyframes auth-form-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.auth-form-enter {
+  animation: auth-form-in 340ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+@keyframes home-balance-in {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.home-balance-enter {
+  animation: home-balance-in 460ms cubic-bezier(0.22, 1.08, 0.36, 1) both;
+}
+
+@keyframes hero-actions-in {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-actions-enter {
+  animation: hero-actions-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .floating-nav {
@@ -363,6 +485,27 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pheader__backdrop {
+    transition-duration: 0.01ms !important;
+  }
+
+  .pheader__layer {
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .pheader__layer--hidden-up,
+  .pheader__layer--hidden-down,
+  .pheader__layer--hidden-scroll {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  .auth-form-enter,
+  .home-balance-enter,
+  .hero-actions-enter {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

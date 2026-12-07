@@ -4,9 +4,9 @@ import { Skeleton, StanListSkeleton } from "@/components/ui/skeleton";
 
 export default function BerandaLoading() {
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC] pb-20">
-      <NavyHeader title="E-Canteen Viktor" />
-      <main className="flex flex-1 flex-col gap-4 px-4 py-4">
+    <div className="pb-floating-nav mx-auto flex min-h-screen max-w-md flex-col bg-[#F8FAFC]">
+      <NavyHeader title="E-Canteen Viktor" variant="beranda" />
+      <main className="flex flex-1 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top,0px)+92px)] pb-4">
         <Skeleton className="h-11 w-full rounded-2xl" />
         <div className="flex items-center justify-between">
           <Skeleton className="h-5 w-28" />

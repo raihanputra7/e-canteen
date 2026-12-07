@@ -35,7 +35,7 @@ export default async function BerandaPage() {
     user
       ? supabase
           .from("profiles")
-          .select("wallet_balance")
+          .select("wallet_balance, full_name")
           .eq("id", user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -82,6 +82,7 @@ export default async function BerandaPage() {
       tenants={normalizedTenants}
       ads={ads ?? []}
       walletBalance={Number(profile?.wallet_balance ?? 0)}
+      userName={profile?.full_name ?? null}
     />
   );
 }
